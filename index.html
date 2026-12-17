@@ -17,13 +17,22 @@ background:radial-gradient(circle at 50% 0,#ff5a52 0,#d4141c 55%,#a30d14 100%);b
 .hero::before{content:"";position:absolute;inset:6px;border:2px dashed color-mix(in srgb,var(--gold) 80%,transparent);border-radius:17px;pointer-events:none}
 .hero h1{font-size:30px;margin:0;letter-spacing:4px;text-shadow:0 2px 0 rgba(0,0,0,.2)}
 .hero p{margin:4px 0 0;font-size:14px;color:#ffe9b0;letter-spacing:6px}
-.lan{position:absolute;top:-4px;font-size:34px;transform-origin:50% 0;animation:swing 3s ease-in-out infinite}
-.lan.l{left:12px}.lan.r{right:12px;animation-delay:-1.5s}
-@keyframes swing{0%,100%{transform:rotate(-9deg)}50%{transform:rotate(9deg)}}
+.alarm{position:absolute;top:10px;font-size:34px;transform-origin:50% 60%;animation:ring 4s ease-in-out infinite}
+.alarm.l{left:14px}.alarm.r{right:14px;animation-delay:-.4s}
+@keyframes ring{0%,40%,100%{transform:rotate(0)}4%,12%,20%,28%{transform:rotate(-14deg)}8%,16%,24%,32%{transform:rotate(14deg)}}
+.hero .sw{display:block;margin:0 auto 4px;width:62px;height:70px;filter:drop-shadow(0 3px 0 rgba(0,0,0,.25))}
 .sub{text-align:center;color:var(--mut);margin:0 0 10px;font-weight:600}
-.target{font-size:96px;font-weight:900;color:var(--acc);text-align:center;line-height:1.05;text-shadow:3px 3px 0 var(--gold);animation:pop 1.6s ease-in-out infinite}
-.target small{font-size:28px;margin-left:4px;text-shadow:none}
+.dial{position:relative;width:236px;height:236px;margin:34px auto 18px;border-radius:50%;background:var(--card);border:9px solid var(--acc);box-shadow:0 0 0 4px var(--gold),0 8px 16px rgba(0,0,0,.22);display:grid;place-items:center}
+.dial::before{content:"";position:absolute;top:-38px;left:50%;width:36px;height:24px;transform:translateX(-50%);background:var(--acc);border:3px solid var(--gold);border-radius:7px 7px 0 0}
+.dial::after{content:"";position:absolute;top:-16px;left:50%;width:14px;height:16px;transform:translateX(-50%);background:var(--gold)}
+.ticks{position:absolute;inset:4px;border-radius:50%;background:repeating-conic-gradient(var(--fg) 0 .8deg,transparent .8deg 6deg);-webkit-mask:radial-gradient(circle,transparent 82%,#000 83%);mask:radial-gradient(circle,transparent 82%,#000 83%)}
+.ticks.big5{inset:4px;background:repeating-conic-gradient(var(--acc) 0 2.2deg,transparent 2.2deg 30deg);-webkit-mask:radial-gradient(circle,transparent 76%,#000 77%);mask:radial-gradient(circle,transparent 76%,#000 77%)}
+.target{font-size:76px;font-weight:900;color:var(--acc);text-align:center;line-height:1;text-shadow:3px 3px 0 var(--gold);position:relative}
+.target small{font-size:24px;margin-left:3px;text-shadow:none}
 @keyframes pop{0%,100%{transform:scale(1)}50%{transform:scale(1.06)}}
+/* 計時中:關掉所有動畫與飄落裝飾,避免出現可以用來數秒的節奏 */
+body.running *{animation:none!important}
+body.running .fx{display:none}
 .card{background:var(--card);border:1px solid var(--line);border-top:4px solid var(--acc);border-radius:16px;padding:16px;margin:16px 0;box-shadow:0 2px 8px rgba(0,0,0,.05)}
 .card>b:first-child{display:inline-block;margin-bottom:6px}
 .grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
@@ -31,8 +40,8 @@ button{font:inherit;cursor:pointer;border:0;border-radius:14px;transition:transf
 button:active{transform:scale(.97)}
 .team{padding:22px 0;font-size:22px;font-weight:700;background:var(--bg);color:var(--fg);border:2px solid var(--line)}
 .team:disabled{opacity:.45}
-.big{width:100%;padding:24px 0;font-size:24px;font-weight:800;color:#fff;background:linear-gradient(180deg,#ff4a43,#d4141c);box-shadow:0 4px 0 #8f0d13}
-.big.stop{background:linear-gradient(180deg,#7a1119,#4a070c);box-shadow:0 4px 0 #2a0307}
+.big{width:100%;padding:24px 0;font-size:24px;font-weight:800;color:#fff;background:linear-gradient(180deg,#ff4a43,#d4141c);box-shadow:0 5px 0 #8f0d13,inset 0 2px 0 rgba(255,255,255,.35);border-radius:40px;border:3px solid var(--gold)}
+.big.stop{background:linear-gradient(180deg,#7a1119,#4a070c);box-shadow:0 5px 0 #2a0307,inset 0 2px 0 rgba(255,255,255,.25)}
 .big:disabled{opacity:.5}
 .ghost{background:none;color:var(--mut);padding:10px;width:100%}
 .small{font-size:13px}
@@ -58,13 +67,13 @@ input{font:inherit;width:100%;padding:8px;border:1px solid var(--line);border-ra
 .fx{position:fixed;inset:0;overflow:hidden;pointer-events:none;z-index:0}
 .fx span{position:absolute;top:-8vh;opacity:.55;animation:fall linear infinite}
 @keyframes fall{to{transform:translateY(112vh) rotate(360deg)}}
-@media (prefers-reduced-motion:reduce){.fx{display:none}.lan,.target,.win,.shh span{animation:none}}
+@media (prefers-reduced-motion:reduce){.fx{display:none}.alarm,.win,.shh span{animation:none}}
 </style>
 </head>
 <body>
 <div class="fx" id="fx" aria-hidden="true"></div>
 <main>
-  <header class="hero"><span class="lan l">🏮</span><span class="lan r">🏮</span><h1>人體碼錶</h1><p>尾牙大挑戰</p></header>
+  <header class="hero"><span class="alarm l">⏰</span><span class="alarm r">⏰</span><svg class="sw" viewBox="0 0 62 70" aria-hidden="true"><rect x="24" y="1" width="14" height="9" rx="2" fill="#f5b301" stroke="#5c0a10" stroke-width="2"/><rect x="29" y="9" width="4" height="7" fill="#f5b301"/><circle cx="31" cy="43" r="25" fill="#fff" stroke="#5c0a10" stroke-width="3"/><circle cx="31" cy="43" r="20" fill="none" stroke="#d4141c" stroke-width="2" stroke-dasharray="1.4 4.2"/><path d="M31 43 L31 27" stroke="#d4141c" stroke-width="3" stroke-linecap="round"/><path d="M31 43 L42 49" stroke="#5c0a10" stroke-width="3" stroke-linecap="round"/><circle cx="31" cy="43" r="3" fill="#5c0a10"/></svg><h1>人體碼錶</h1><p>尾牙大挑戰</p></header>
   <div id="app"></div>
 </main>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
@@ -96,7 +105,7 @@ const sgn = (d) => (d >= 0 ? '+' : '−') + (Math.abs(d) / 1000).toFixed(2);
 
 function board() {
   const r = S.round, rk = roundRank(r);
-  let h = '<div class="card"><b>🎯 第 ' + r + ' 回合排名</b><table><tr><th>名次</th><th>組別</th><th>秒數</th><th>誤差</th><th>得分</th></tr>';
+  let h = '<div class="card"><b>⏱️ 第 ' + r + ' 回合排名</b><table><tr><th>名次</th><th>組別</th><th>秒數</th><th>誤差</th><th>得分</th></tr>';
   if (rk) rk.forEach((x, i) => { h += '<tr class="' + (x.n === S.team ? 'me' : '') + '"><td>' + MEDAL[i] + '</td><td>第 ' + x.n + ' 組</td><td>' + sec(x.ms) + '</td><td>' + (x.dev / 1000).toFixed(2) + '</td><td class="pts">' + x.pts + '</td></tr>'; });
   else for (let n = 1; n <= 4; n++) h += '<tr class="' + (n === S.team ? 'me' : '') + '"><td>-</td><td>第 ' + n + ' 組</td><td>' + (get(r, n) != null ? '已完成 ✅' : '等待中…') + '</td><td>-</td><td>-</td></tr>';
   h += '</table>' + (rk ? '' : '<p class="msg">四組都完成後公布秒數並計分</p>') + '</div>';
@@ -123,6 +132,7 @@ function board() {
 
 function render() {
   sync();
+  document.body.classList.toggle('running', S.phase === 'running');
   const r = S.round, fin = cur() === 5 && S.phase === 'pick', T = TARGETS[r - 1];
   const waiting = S.phase === 'pick' && !S.host && S.team && !fin && get(r, S.team) != null;
   let h = '';
@@ -130,7 +140,7 @@ function render() {
   if (fin) h += '<p class="sub">🎊 比賽結束,感謝參與!🎊</p>';
   else if (S.host) h += '<p class="sub">目前:第 ' + r + ' 回合(' + T + ' 秒)</p>';
   else if (S.phase === 'pick') h += '<p class="sub">第 ' + r + ' 回合 / 共 4 回合</p>';
-  else h += '<p class="sub">第 ' + r + ' 回合 ・ 心裡默數,不看時間!</p>' + (S.phase !== 'done' ? '<div class="target">' + T + '<small>秒</small></div>' : '');
+  else h += '<p class="sub">第 ' + r + ' 回合 ・ 心裡默數,不看時間!</p>' + (S.phase !== 'done' ? '<div class="dial"><div class="ticks"></div><div class="ticks big5"></div><div class="target">' + T + '<small>秒</small></div></div>' : '');
 
   if (S.host) h += hostPanel();
   else if (fin) { /* 只顯示下方排行榜 */ }
@@ -143,9 +153,9 @@ function render() {
   } else if (S.phase === 'pick') {
     h += '<div class="card" style="text-align:center"><span class="badge">第 ' + S.team + ' 組</span><p class="msg">第 ' + r + ' 回合,準備好了嗎?</p><button class="big" id="ready">準備好了,看題目 🎯</button></div>';
   } else if (S.phase === 'ready') {
-    h += '<p class="msg"><span class="badge" style="font-size:18px;padding:3px 14px">第 ' + S.team + ' 組</span></p><button class="big" id="go">▶ 開始計時</button><button class="ghost" id="back">先返回</button>';
+    h += '<p class="msg"><span class="badge" style="font-size:18px;padding:3px 14px">第 ' + S.team + ' 組</span></p><button class="big" id="go">⏱️ 開始計時</button><button class="ghost" id="back">先返回</button>';
   } else if (S.phase === 'running') {
-    h += '<div class="shh">🤫 數數中<span>.</span><span>.</span><span>.</span></div><p class="msg">數到 ' + T + ' 秒就按下面的按鈕</p><button class="big stop" id="stop">■ 結束計時</button>';
+    h += '<div class="shh">⏳ 數數中<span>.</span><span>.</span><span>.</span></div><p class="msg">數到 ' + T + ' 秒就按下面的按鈕</p><button class="big stop" id="stop">⏹️ 結束計時</button>';
   } else {
     const ok = !!roundRank(r), saved = get(r, S.team) != null, dv = Math.abs(S.ms - T * 1000) / 1000;
     const face = dv < 0.3 ? '🎯 神準!' : dv < 1 ? '👏 不錯喔!' : dv < 3 ? '😅 還差一點' : '😂 再接再厲';
@@ -177,7 +187,7 @@ function render() {
 
 // 背景飄落的小裝飾
 (function () {
-  const fx = document.getElementById('fx'), icons = ['🧧', '✨', '🪙', '🎊', '🌸', '🏮'];
+  const fx = document.getElementById('fx'), icons = ['⏰', '⏱️', '⏳', '🕒', '✨', '🔔'];
   for (let i = 0; i < 14; i++) {
     const e = document.createElement('span');
     e.textContent = icons[i % icons.length];
@@ -189,7 +199,7 @@ function render() {
   }
 })();
 function burst() {
-  const fx = document.getElementById('fx'), icons = ['🎉', '🎊', '🧧', '🪙', '✨'];
+  const fx = document.getElementById('fx'), icons = ['🎉', '🎊', '⏰', '⏱️', '✨'];
   for (let i = 0; i < 24; i++) {
     const e = document.createElement('span');
     e.textContent = icons[i % icons.length];
