@@ -96,7 +96,7 @@ th{background:var(--ink);color:#fff;font-size:13px;font-weight:900;border-bottom
   <header class="hero">
     <span class="sticker a en">POW!</span><span class="sticker b en">ZAP!</span>
     <h1>Emoji 猜詞語</h1>
-    <p>看圖猜成語,手速要快!</p>
+    <p>看 emoji 猜答案,手速要快!</p>
     <span class="sticker c en">BAM!</span>
   </header>
   <div id="app"></div>
@@ -104,7 +104,7 @@ th{background:var(--ink);color:#fff;font-size:13px;font-weight:900;border-bottom
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
 <script>
 // ★ 部署 Apps Script 後,把「網頁應用程式網址」貼在這裡 ★
-const API = 'https://script.google.com/macros/s/AKfycbwM21eVQKfZVhj9M4cLeUR4YkiMjUbsuqYbZB_tIcs292he0R9FX3xh4jECnavwyfFTiA/exec';
+const API = 'https://script.google.com/macros/s/AKfycbyJgcvrOzVXjf2gJ1Cjp9YuEhIM8B7kIXywXZ2Qq-HXVLdmQbmpMJxrWuW9lrLP0kl30g/exec';
 
 const NQ = 8, POINTS = [5, 3, 2, 1], MEDAL = ['🥇', '🥈', '🥉', '4'];
 let savedTeam = null; try { savedTeam = +localStorage.getItem('em_team') || null; } catch (e) {}
@@ -170,12 +170,14 @@ function board() {
 
 // ---------- 畫面 ----------
 function elapsedMs() { return Math.max(0, Date.now() + S.off - S.st.startedAt); }
+function started() { return Date.now() + S.off >= S.st.startedAt; }
 function iAnswered() { return S.mine[S.st.q] != null || S.answered.indexOf(S.team) >= 0; }
 function viewKey() {
-  return [S.team, S.host, S.st.q, S.st.status, iAnswered(), S.reveals.length, S.rows.length, S.err, S.hostMsg, S.loaded, S.host ? S.answered.join(',') : ''].join('|');
+  return [S.team, S.host, S.st.q, S.st.status, started(), iAnswered(), S.reveals.length, S.rows.length, S.err, S.hostMsg, S.loaded, S.host ? S.answered.join(',') : ''].join('|');
 }
 
 function render() {
+  S.shownStarted = started();
   const st = S.st, open = st.status === 'open', fin = S.reveals.length === NQ && st.q === NQ && st.status === 'closed';
   let h = '';
   if (!S.loaded && !S.err) h += '<p class="msg">連線中…</p>';
@@ -187,13 +189,16 @@ function render() {
   } else if (open) {
     const q = st.q;
     h += '<div class="center"><span class="chip ok">第 ' + q + ' / ' + NQ + ' 題</span> <span class="chip">第 ' + S.team + ' 組</span></div>';
+    if (!S.shownStarted) {
+      h += '<div class="center" style="margin:22px 0"><div class="bw"><div class="burst gold" style="padding:40px 46px;font-size:26px">準備!<br><span class="en" id="cd" style="font-size:78px;line-height:1">3</span></div></div></div><p class="msg">看到題目就快快作答!</p>';
+    } else {
     h += '<div class="bubble">' + S.emoji + '</div>';
-    h += '<div class="stopwatch"><span class="en" id="tl">0.0</span> 秒</div>';
     if (iAnswered()) {
       const ms = S.mine[q];
       h += '<div class="center"><div class="bw pop"><div class="burst" style="padding:30px 34px">答對了!<br>' + (typeof ms === 'number' ? '<span style="font-size:26px">' + sec(ms) + ' 秒</span>' : '') + '</div></div></div><p class="msg">等其他組作答…</p>';
     } else {
-      h += '<div class="card" style="margin-top:8px"><div class="tag">你的答案</div><input type="text" id="guess" placeholder="輸入成語…" autocomplete="off" autocapitalize="off" enterkeyhint="send"><p class="msg" id="gmsg" style="min-height:24px;margin:8px 0"></p><button class="big" id="send">送出答案 ➤</button></div>';
+      h += '<div class="card" style="margin-top:8px"><div class="tag">你的答案</div><input type="text" id="guess" placeholder="輸入答案…" autocomplete="off" autocapitalize="off" enterkeyhint="send"><p class="msg" id="gmsg" style="min-height:24px;margin:8px 0"></p><button class="big" id="send">送出答案 ➤</button></div>';
+    }
     }
   } else if (st.q === 0) {
     h += '<div class="center"><span class="chip">第 ' + S.team + ' 組</span></div><div class="center" style="margin:28px 0"><div class="bw wiggle"><div class="burst gold" style="padding:34px 36px">準備好了嗎?<br><small style="font-size:14px">等主持人出第 1 題</small></div></div></div>';
@@ -206,12 +211,16 @@ function render() {
   if (!S.host && S.team && !open) h += '<button class="ghost" id="chg">選錯組別?點此更換</button>';
   if (S.host || !open) h += board();
   app.innerHTML = h;
+  if (!S.host && open && S.shownStarted && S.team && !iAnswered() && S.paintQ !== st.q) {
+    const qq = st.q; S.paintQ = qq; S.shownAt = null;
+    requestAnimationFrame(() => requestAnimationFrame(() => { if (S.paintQ === qq && S.shownAt == null) S.shownAt = performance.now(); }));
+  }
 
   app.querySelectorAll('[data-team]').forEach(b => b.onclick = () => { S.team = +b.dataset.team; try { localStorage.setItem('em_team', S.team); } catch (e) {} S.lastKey = ''; render(); });
   const on = (id, f) => { const e = document.getElementById(id); if (e) e.onclick = f; };
   on('send', sendGuess);
   const g = document.getElementById('guess');
-  if (g) { g.onkeydown = (e) => { if (e.key === 'Enter') sendGuess(); }; }
+  if (g) { g.onkeydown = (e) => { if (e.key === 'Enter') sendGuess(); }; try { g.focus(); } catch (e) {} }
   on('chg', () => {
     const e = document.getElementById('chg');
     if (!S.confirmChg) { S.confirmChg = true; e.textContent = '再按一次確認更換組別'; return; }
@@ -229,9 +238,10 @@ function hostPanel(open, fin) {
   const st = S.st, next = st.q + 1;
   let h = '<div class="card"><div class="tag">主持人面板</div>';
   h += '<p class="msg" style="margin-top:2px">' + (st.q === 0 ? '尚未開始' : '第 ' + st.q + ' 題 ' + (open ? '進行中' : '已結束')) + '</p>';
-  if (st.q >= 1 && S.emoji) h += '<div class="bubble">' + S.emoji + '</div>';
+  if (open && !S.shownStarted) h += '<div class="center" style="margin:14px 0"><div class="bw"><div class="burst gold" style="padding:36px 42px;font-size:24px">準備!<br><span class="en" id="cd" style="font-size:70px;line-height:1">3</span></div></div></div>';
+  else if (st.q >= 1 && S.emoji) h += '<div class="bubble">' + S.emoji + '</div>';
   if (open) {
-    h += '<div class="stopwatch"><span class="en" id="tl">0.0</span> 秒</div><div class="chips">';
+    h += '<div class="chips">';
     for (let t = 1; t <= 4; t++) h += '<span class="chip' + (S.answered.indexOf(t) >= 0 ? ' ok' : '') + '">第 ' + t + ' 組 ' + (S.answered.indexOf(t) >= 0 ? '✅' : '…') + '</span>';
     h += '</div>';
   }
@@ -256,24 +266,32 @@ async function sendGuess() {
   if (!inp || S.busy) return;
   const text = inp.value.trim();
   if (!text) { msg.textContent = '先輸入答案喔!'; return; }
-  S.busy = true; btn.disabled = true;
+  const clientMs = (S.shownAt != null) ? Math.round(performance.now() - S.shownAt) : undefined;
+  S.busy = true; btn.disabled = true; btn.textContent = '判斷中…'; msg.textContent = '';
   try {
-    const d = await api({ action: 'answer', q: S.st.q, t: S.team, text });
+    const d = await api({ action: 'answer', q: S.st.q, t: S.team, text, client: clientMs });
     if (d.ok && d.correct) { S.mine[S.st.q] = d.ms; S.lastKey = ''; render(); poll(true); }
     else if (d.ok) { msg.textContent = '❌ 不對喔,再想想!'; inp.classList.remove('shake'); void inp.offsetWidth; inp.classList.add('shake'); inp.select(); }
     else if (d.error === 'dup') { S.mine[S.st.q] = true; S.lastKey = ''; render(); }
     else if (d.error === 'closed') { msg.textContent = '這題已經結束了'; poll(true); }
+    else if (d.error === 'early') { msg.textContent = '還沒開始喔!'; }
     else msg.textContent = '送出失敗,請再試一次';
   } catch (e) { msg.textContent = '網路不穩,請再按一次送出'; }
-  S.busy = false; if (btn) btn.disabled = false;
+  S.busy = false;
+  const b2 = document.getElementById('send'); if (b2) { b2.disabled = false; b2.textContent = '送出答案 ➤'; }
 }
 async function hostAct(action) {
   S.hostMsg = '';
+  const btn = document.getElementById(action === 'start' ? 'start' : 'close');
+  if (btn) { btn.disabled = true; btn.textContent = '處理中…'; }
   try {
+    const t0 = Date.now();
     const d = await api({ action, key: S.key });
+    const t1 = Date.now();
     if (!d.ok) S.hostMsg = d.error === 'key' ? '主持人密碼錯誤' : d.error === 'open' ? '上一題還在進行中' : d.error === 'end' ? '題目已經出完了' : '操作失敗(' + d.error + ')';
+    else if (d.state) { S.off = d.now - (t0 + t1) / 2; S.st = d.state; S.emoji = d.emoji; S.answered = []; }
   } catch (e) { S.hostMsg = '網路不穩,請再試一次'; }
-  S.lastKey = ''; await poll(true);
+  S.lastKey = ''; render(); poll(true);
 }
 async function resetAll() {
   if (!S.confirmReset) { S.confirmReset = true; document.getElementById('reset').textContent = '再按一次確認清除'; return; }
@@ -307,9 +325,13 @@ function confetti() {
 
 // ---------- 倒數與輪詢 ----------
 function tick() {
-  const tl = document.getElementById('tl');
-  if (!tl || S.st.status !== 'open') return;
-  tl.textContent = (elapsedMs() / 1000).toFixed(1);
+  if (S.st.status !== 'open') return;
+  if (started() !== S.shownStarted) { S.lastKey = ''; render(); return; }
+  const cd = document.getElementById('cd');
+  if (cd) {
+    const n = String(Math.max(1, Math.ceil((S.st.startedAt - (Date.now() + S.off)) / 1000)));
+    if (cd.textContent !== n) cd.textContent = n;
+  }
 }
 setInterval(tick, 100);
 
@@ -319,10 +341,12 @@ async function poll(force) {
   polling = true;
   try {
     const t0 = Date.now();
-    const res = await fetch(API + '?_=' + t0);
+    const res = await fetch(API + '?_=' + t0 + (S.host ? '&host=1' : ''));
     const d = await res.json();
     const t1 = Date.now();
-    S.off = d.now - (t0 + t1) / 2;
+    const rtt = t1 - t0;
+    if (!S.offSet || rtt <= (S.bestRtt || 1e9) + 30) { S.off = d.now - (t0 + t1) / 2; S.bestRtt = Math.min(S.bestRtt || 1e9, rtt); S.offSet = true; }
+    S.bestRtt = (S.bestRtt || rtt) + 3;
     S.st = d.state; S.emoji = d.emoji; S.rows = d.rows; S.reveals = d.reveals; S.answered = d.answered;
     if (S.err) S.err = '';
     S.loaded = true;
@@ -336,7 +360,7 @@ async function poll(force) {
   } catch (e) { if (!S.loaded) { S.err = '連線失敗,請檢查網路'; render(); } }
   polling = false;
 }
-(function loop() { poll().finally(() => setTimeout(loop, S.st.status === 'open' ? 800 : 1500)); })();
+(function loop() { poll().finally(() => setTimeout(loop, S.st.status === 'open' ? 700 : 1000)); })();
 render();
 </script>
 </body>
