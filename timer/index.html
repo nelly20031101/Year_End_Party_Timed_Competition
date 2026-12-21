@@ -1,0 +1,303 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<title>人體碼錶 四回合賽</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<style>
+:root{--bg:#fffdf8;--card:#fff5f5;--fg:#5c0a10;--mut:#a65a5f;--acc:#d4141c;--acc2:#ff9a9f;--line:#f4c6c9;--gold:#f5b301;
+box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root{--bg:#3d0a0e;--card:#54121a;--fg:#ffffff;--mut:#f0b8bb;--acc:#ff4d55;--acc2:#ffd0d2;--line:#7a2a31;--gold:#ffc933}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font-family:-apple-system,"PingFang TC","Noto Sans TC","Microsoft JhengHei",sans-serif;min-height:100vh;
+background-image:radial-gradient(circle at 1px 1px,color-mix(in srgb,var(--acc) 12%,transparent) 1.5px,transparent 0);background-size:22px 22px}
+main{max-width:480px;margin:0 auto;padding:14px 16px 40px;position:relative;z-index:1}
+.hero{position:relative;text-align:center;color:#fff;padding:22px 12px 16px;border-radius:22px;margin-bottom:12px;
+background:radial-gradient(circle at 50% 0,#ff5a52 0,#d4141c 55%,#a30d14 100%);box-shadow:0 6px 18px color-mix(in srgb,var(--acc) 35%,transparent)}
+.hero::before{content:"";position:absolute;inset:6px;border:2px dashed color-mix(in srgb,var(--gold) 80%,transparent);border-radius:17px;pointer-events:none}
+.hero h1{font-size:30px;margin:0;letter-spacing:4px;text-shadow:0 2px 0 rgba(0,0,0,.2)}
+.hero p{margin:4px 0 0;font-size:14px;color:#ffe9b0;letter-spacing:6px}
+.alarm{position:absolute;top:10px;font-size:34px;transform-origin:50% 60%;animation:ring 4s ease-in-out infinite}
+.alarm.l{left:14px}.alarm.r{right:14px;animation-delay:-.4s}
+@keyframes ring{0%,40%,100%{transform:rotate(0)}4%,12%,20%,28%{transform:rotate(-14deg)}8%,16%,24%,32%{transform:rotate(14deg)}}
+.hero .sw{display:block;margin:0 auto 4px;width:62px;height:70px;filter:drop-shadow(0 3px 0 rgba(0,0,0,.25))}
+.sub{text-align:center;color:var(--mut);margin:0 0 10px;font-weight:600}
+.dial{position:relative;width:236px;height:236px;margin:34px auto 18px;border-radius:50%;background:var(--card);border:9px solid var(--acc);box-shadow:0 0 0 4px var(--gold),0 8px 16px rgba(0,0,0,.22);display:grid;place-items:center}
+.dial::before{content:"";position:absolute;top:-38px;left:50%;width:36px;height:24px;transform:translateX(-50%);background:var(--acc);border:3px solid var(--gold);border-radius:7px 7px 0 0}
+.dial::after{content:"";position:absolute;top:-16px;left:50%;width:14px;height:16px;transform:translateX(-50%);background:var(--gold)}
+.ticks{position:absolute;inset:4px;border-radius:50%;background:repeating-conic-gradient(var(--fg) 0 .8deg,transparent .8deg 6deg);-webkit-mask:radial-gradient(circle,transparent 82%,#000 83%);mask:radial-gradient(circle,transparent 82%,#000 83%)}
+.ticks.big5{inset:4px;background:repeating-conic-gradient(var(--acc) 0 2.2deg,transparent 2.2deg 30deg);-webkit-mask:radial-gradient(circle,transparent 76%,#000 77%);mask:radial-gradient(circle,transparent 76%,#000 77%)}
+.target{font-size:76px;font-weight:900;color:var(--acc);text-align:center;line-height:1;text-shadow:3px 3px 0 var(--gold);position:relative}
+.target small{font-size:24px;margin-left:3px;text-shadow:none}
+@keyframes pop{0%,100%{transform:scale(1)}50%{transform:scale(1.06)}}
+/* 計時中:關掉所有動畫與飄落裝飾,避免出現可以用來數秒的節奏 */
+body.running *{animation:none!important}
+body.running .fx{display:none}
+.card{background:var(--card);border:1px solid var(--line);border-top:4px solid var(--acc);border-radius:16px;padding:16px;margin:16px 0;box-shadow:0 2px 8px rgba(0,0,0,.05)}
+.card>b:first-child{display:inline-block;margin-bottom:6px}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+button{font:inherit;cursor:pointer;border:0;border-radius:14px;transition:transform .1s}
+button:active{transform:scale(.97)}
+.team{padding:22px 0;font-size:22px;font-weight:700;background:var(--bg);color:var(--fg);border:2px solid var(--line)}
+.team:disabled{opacity:.45}
+.big{width:100%;padding:24px 0;font-size:24px;font-weight:800;color:#fff;background:linear-gradient(180deg,#ff4a43,#d4141c);box-shadow:0 5px 0 #8f0d13,inset 0 2px 0 rgba(255,255,255,.35);border-radius:40px;border:3px solid var(--gold)}
+.big.stop{background:linear-gradient(180deg,#7a1119,#4a070c);box-shadow:0 5px 0 #2a0307,inset 0 2px 0 rgba(255,255,255,.25)}
+.big:disabled{opacity:.5}
+.ghost{background:none;color:var(--mut);padding:10px;width:100%}
+.small{font-size:13px}
+.msg{text-align:center;color:var(--mut);margin:12px 0}
+.badge{display:inline-block;background:var(--acc);color:#fff;font-size:26px;font-weight:800;padding:6px 22px;border-radius:30px;border:3px solid var(--gold)}
+.res{font-size:52px;font-weight:900;text-align:center;color:var(--acc)}
+.shh{text-align:center;font-size:20px;font-weight:700;margin:18px 0}
+.shh span{display:inline-block;animation:bounce 1s infinite}
+.shh span:nth-child(2){animation-delay:.2s}.shh span:nth-child(3){animation-delay:.4s}
+@keyframes bounce{0%,100%{transform:translateY(0)}50%{transform:translateY(-8px)}}
+.scroll{overflow-x:auto}
+table{width:100%;border-collapse:collapse}
+th,td{padding:8px 2px;text-align:center;border-bottom:1px solid var(--line)}
+th{color:var(--mut);font-weight:500;font-size:13px}
+.tot td{font-size:15px;line-height:1.25;min-width:56px}
+.tot td small{color:var(--mut);font-size:11px;white-space:nowrap}
+.pts{font-weight:800;color:var(--acc)}
+.me{background:color-mix(in srgb,var(--gold) 22%,transparent)}
+input{font:inherit;width:100%;padding:8px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--fg);margin-top:6px}
+#qr{display:flex;justify-content:center;padding:12px;background:#fff;border-radius:12px;margin-top:10px}
+.warn{color:var(--acc);font-size:14px;text-align:center}
+.win{text-align:center;font-size:26px;font-weight:900;color:var(--acc);margin:14px 0 4px;animation:pop 1.2s ease-in-out infinite}
+.fx{position:fixed;inset:0;overflow:hidden;pointer-events:none;z-index:0}
+.fx span{position:absolute;top:-8vh;opacity:.55;animation:fall linear infinite}
+@keyframes fall{to{transform:translateY(112vh) rotate(360deg)}}
+@media (prefers-reduced-motion:reduce){.fx{display:none}.alarm,.win,.shh span{animation:none}}
+</style>
+</head>
+<body>
+<div class="fx" id="fx" aria-hidden="true"></div>
+<main>
+  <header class="hero"><span class="alarm l">⏰</span><span class="alarm r">⏰</span><svg class="sw" viewBox="0 0 62 70" aria-hidden="true"><rect x="24" y="1" width="14" height="9" rx="2" fill="#f5b301" stroke="#5c0a10" stroke-width="2"/><rect x="29" y="9" width="4" height="7" fill="#f5b301"/><circle cx="31" cy="43" r="25" fill="#fff" stroke="#5c0a10" stroke-width="3"/><circle cx="31" cy="43" r="20" fill="none" stroke="#d4141c" stroke-width="2" stroke-dasharray="1.4 4.2"/><path d="M31 43 L31 27" stroke="#d4141c" stroke-width="3" stroke-linecap="round"/><path d="M31 43 L42 49" stroke="#5c0a10" stroke-width="3" stroke-linecap="round"/><circle cx="31" cy="43" r="3" fill="#5c0a10"/></svg><h1>人體碼錶</h1><p>尾牙大挑戰</p></header>
+  <div id="app"></div>
+</main>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+<script>
+// ★ 部署 Apps Script 後,把「網頁應用程式網址」貼在這裡 ★
+const API = 'https://script.google.com/macros/s/AKfycbxP2PSrQ54v7ntP75WzwMDSQ5NG5agl7LokairZFvAV7rkJpVCiFbb_BqoFijrL4z2ncg/exec';
+
+const TARGETS = [7, 17, 27, 14], POINTS = [5, 3, 2, 1];
+let savedTeam = null; try { savedTeam = +localStorage.getItem('hs_team') || null; } catch (e) {}
+const S = { team: savedTeam, round: 1, phase: 'pick', t0: 0, ms: null, cloud: {}, host: location.hash === '#host', key: '', err: '', loaded: false };
+const app = document.getElementById('app');
+const get = (r, t) => { const v = S.cloud[r + '-' + t]; return v != null ? v : null; };
+const sec = (ms) => (ms / 1000).toFixed(2);
+
+function roundRank(r) {
+  const tg = TARGETS[r - 1] * 1000;
+  const l = [1, 2, 3, 4].map(t => ({ n: t, ms: get(r, t) }));
+  if (l.some(x => x.ms == null)) return null;
+  l.forEach(x => x.dev = Math.abs(x.ms - tg));
+  const s = [...l].sort((a, b) => a.dev - b.dev);
+  s.forEach(x => { x.pts = POINTS[s.findIndex(y => y.dev === x.dev)]; });
+  return s;
+}
+function cur() { for (let r = 1; r <= 4; r++) if (!roundRank(r)) return r; return 5; }
+function sync() { if (S.phase === 'pick') S.round = Math.min(cur(), 4); }
+
+const MEDAL = ['🥇', '🥈', '🥉', '4'];
+const sgn = (d) => (d >= 0 ? '+' : '−') + (Math.abs(d) / 1000).toFixed(2);
+
+function board() {
+  const r = S.round, rk = roundRank(r);
+  let h = '<div class="card"><b>⏱️ 第 ' + r + ' 回合排名</b><table><tr><th>名次</th><th>組別</th><th>秒數</th><th>誤差</th><th>得分</th></tr>';
+  if (rk) rk.forEach((x, i) => { h += '<tr class="' + (x.n === S.team ? 'me' : '') + '"><td>' + MEDAL[i] + '</td><td>第 ' + x.n + ' 組</td><td>' + sec(x.ms) + '</td><td>' + (x.dev / 1000).toFixed(2) + '</td><td class="pts">' + x.pts + '</td></tr>'; });
+  else for (let n = 1; n <= 4; n++) h += '<tr class="' + (n === S.team ? 'me' : '') + '"><td>-</td><td>第 ' + n + ' 組</td><td>' + (get(r, n) != null ? '已完成 ✅' : '等待中…') + '</td><td>-</td><td>-</td></tr>';
+  h += '</table>' + (rk ? '' : '<p class="msg">四組都完成後公布秒數並計分</p>') + '</div>';
+
+  const tot = [0, 0, 0, 0], cell = {}; let done = 0; const fin = [];
+  for (let i = 1; i <= 4; i++) { const q = roundRank(i); if (q) { done++; fin[i] = true; q.forEach(x => { tot[x.n - 1] += x.pts; cell[i + '-' + x.n] = { pts: x.pts, ms: x.ms, dev: x.ms - TARGETS[i - 1] * 1000 }; }); } }
+  const order = [1, 2, 3, 4].sort((a, b) => tot[b - 1] - tot[a - 1]);
+  h += '<div class="card"><b>🏆 總積分與每回合秒數</b> <span style="color:var(--mut)">(' + done + '/4 回合)</span><div class="scroll"><table class="tot"><tr><th>組別</th>';
+  for (let i = 1; i <= 4; i++) h += '<th>R' + i + (fin[i] ? '<br><small>' + TARGETS[i - 1] + ' 秒</small>' : '') + '</th>';
+  h += '<th>總分</th></tr>';
+  order.forEach(n => {
+    h += '<tr class="' + (n === S.team ? 'me' : '') + '"><td><b>第 ' + n + ' 組</b></td>';
+    for (let i = 1; i <= 4; i++) { const c = cell[i + '-' + n]; h += '<td>' + (c ? '<b>' + sec(c.ms) + '</b><br><small>' + sgn(c.dev) + ' ・ ' + c.pts + ' 分</small>' : '-') + '</td>'; }
+    h += '<td class="pts" style="font-size:20px">' + tot[n - 1] + '</td></tr>';
+  });
+  h += '</table></div><p class="msg small" style="margin:8px 0 0">格子內:實際秒數 / 與目標的差距(+ 太慢、− 太快)・ 該回合得分</p>';
+  if (done === 4) {
+    const top = Math.max(...tot), w = [1, 2, 3, 4].filter(n => tot[n - 1] === top);
+    h += '<div class="win">🎉 冠軍:' + w.map(n => '第 ' + n + ' 組').join('、') + ' 🎉<br><small>' + top + ' 分' + (w.length > 1 ? '(同分並列)' : '') + '</small></div>';
+    if (!S.confetti) { S.confetti = true; burst(); }
+  }
+  return h + '</div>';
+}
+
+function render() {
+  sync();
+  document.body.classList.toggle('running', S.phase === 'running');
+  const r = S.round, fin = cur() === 5 && S.phase === 'pick', T = TARGETS[r - 1];
+  const waiting = S.phase === 'pick' && !S.host && S.team && !fin && get(r, S.team) != null;
+  let h = '';
+  if (!S.loaded && !S.err) h += '<p class="msg">連線中…</p>';
+  if (fin) h += '<p class="sub">🎊 比賽結束,感謝參與!🎊</p>';
+  else if (S.host) h += '<p class="sub">目前:第 ' + r + ' 回合(' + T + ' 秒)</p>';
+  else if (S.phase === 'pick') h += '<p class="sub">第 ' + r + ' 回合 / 共 4 回合</p>';
+  else h += '<p class="sub">第 ' + r + ' 回合 ・ 心裡默數,不看時間!</p>' + (S.phase !== 'done' ? '<div class="dial"><div class="ticks"></div><div class="ticks big5"></div><div class="target">' + T + '<small>秒</small></div></div>' : '');
+
+  if (S.host) h += hostPanel();
+  else if (fin) { /* 只顯示下方排行榜 */ }
+  else if (S.phase === 'pick' && !S.team) {
+    h += '<div class="card"><b>👋 第一次進入,請選擇你的組別</b><p class="msg small" style="margin:4px 0 12px">選完之後,後面回合會自動帶入,不用再選。</p><div class="grid">';
+    for (let n = 1; n <= 4; n++) { const d = get(r, n) != null; h += '<button class="team" data-team="' + n + '"' + (d ? ' disabled' : '') + '>第 ' + n + ' 組' + (d ? '<br><small>本回合已完成</small>' : '') + '</button>'; }
+    h += '</div></div>';
+  } else if (S.phase === 'pick' && waiting) {
+    h += '<div class="card" style="text-align:center"><span class="badge">第 ' + S.team + ' 組</span><p class="msg">本回合你已完成 ✅<br>等其他組玩完就會自動進入下一回合</p></div>';
+  } else if (S.phase === 'pick') {
+    h += '<div class="card" style="text-align:center"><span class="badge">第 ' + S.team + ' 組</span><p class="msg">第 ' + r + ' 回合,準備好了嗎?</p><button class="big" id="ready">準備好了,看題目 🎯</button></div>';
+  } else if (S.phase === 'ready') {
+    h += '<p class="msg"><span class="badge" style="font-size:18px;padding:3px 14px">第 ' + S.team + ' 組</span></p><button class="big" id="go">⏱️ 開始計時</button><button class="ghost" id="back">先返回</button>';
+  } else if (S.phase === 'running') {
+    h += '<div class="shh">⏳ 數數中<span>.</span><span>.</span><span>.</span></div><p class="msg">數到 ' + T + ' 秒就按下面的按鈕</p><button class="big stop" id="stop">⏹️ 結束計時</button>';
+  } else {
+    const ok = !!roundRank(r), saved = get(r, S.team) != null, dv = Math.abs(S.ms - T * 1000) / 1000;
+    const face = dv < 0.3 ? '🎯 神準!' : dv < 1 ? '👏 不錯喔!' : dv < 3 ? '😅 還差一點' : '😂 再接再厲';
+    h += '<div class="card" style="text-align:center"><div class="msg" style="margin-top:0">第 ' + S.team + ' 組 你數到了</div><div class="res">' + sec(S.ms) + ' 秒</div><div class="msg">誤差 ' + dv.toFixed(2) + ' 秒 ・ ' + face + '</div></div>';
+    if (!saved) h += '<p class="msg">⏳ 成績上傳中,請稍候…<br><small>網路不穩時會自動重試,請不要關閉頁面</small></p>';
+    else h += '<button class="big" id="next"' + (ok ? '' : ' disabled') + '>' + (ok ? (r < 4 ? '進入下一回合 ➜' : '看最終結果 🏆') : '⏳ 等待其他組完成…') + '</button>';
+  }
+  if (S.err) h += '<p class="warn">' + S.err + '</p>';
+  if (!S.host && S.team && (S.phase === 'pick' || S.phase === 'ready') && !fin) h += '<button class="ghost small" id="chg">選錯組別?點此更換</button>';
+  h += '<div id="bw">' + ((S.host || S.phase === 'done' || fin || waiting) ? board() : '') + '</div>';
+  app.innerHTML = h;
+
+  app.querySelectorAll('[data-team]').forEach(b => b.onclick = () => { S.team = +b.dataset.team; try { localStorage.setItem('hs_team', S.team); } catch (e) {} S.err = ''; render(); });
+  const on = (id, f) => { const e = document.getElementById(id); if (e) e.onclick = f; };
+  on('ready', () => { S.phase = 'ready'; render(); });
+  on('go', () => { S.t0 = performance.now(); S.phase = 'running'; render(); });
+  on('back', () => { S.phase = 'pick'; render(); });
+  on('next', () => { S.phase = 'pick'; S.err = ''; render(); });
+  on('stop', stopTimer);
+  on('reset', resetAll);
+  on('chg', () => {
+    const e = document.getElementById('chg');
+    if (!S.confirmChg) { S.confirmChg = true; e.textContent = '再按一次確認更換組別'; return; }
+    S.confirmChg = false; S.team = null; S.phase = 'pick'; try { localStorage.removeItem('hs_team'); } catch (x) {} render();
+  });
+  const k = document.getElementById('key'); if (k) { k.value = S.key; k.oninput = () => { S.key = k.value; }; }
+  const u = document.getElementById('qrurl'); if (u) { u.oninput = drawQR; drawQR(); }
+}
+
+// 背景飄落的小裝飾
+(function () {
+  const fx = document.getElementById('fx'), icons = ['⏰', '⏱️', '⏳', '🕒', '✨', '🔔'];
+  for (let i = 0; i < 14; i++) {
+    const e = document.createElement('span');
+    e.textContent = icons[i % icons.length];
+    e.style.left = (Math.random() * 96) + '%';
+    e.style.fontSize = (14 + Math.random() * 14) + 'px';
+    e.style.animationDuration = (9 + Math.random() * 10) + 's';
+    e.style.animationDelay = (-Math.random() * 18) + 's';
+    fx.appendChild(e);
+  }
+})();
+function burst() {
+  const fx = document.getElementById('fx'), icons = ['🎉', '🎊', '⏰', '⏱️', '✨'];
+  for (let i = 0; i < 24; i++) {
+    const e = document.createElement('span');
+    e.textContent = icons[i % icons.length];
+    e.style.left = (Math.random() * 96) + '%';
+    e.style.fontSize = (20 + Math.random() * 18) + 'px';
+    e.style.opacity = 1;
+    e.style.animationDuration = (3 + Math.random() * 3) + 's';
+    e.style.animationDelay = (Math.random() * 1.5) + 's';
+    e.style.animationIterationCount = '3';
+    fx.appendChild(e);
+    setTimeout(() => e.remove(), 14000);
+  }
+}
+
+async function api(body) {
+  const res = await fetch(API, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(body) });
+  return res.json();
+}
+async function load() {
+  if (S.phase === 'running') return;
+  try {
+    const res = await fetch(API + '?_=' + Date.now());
+    const d = await res.json();
+    S.cloud = {};
+    d.rows.forEach(x => { S.cloud[x.r + '-' + x.t] = x.ms; });
+    const first = !S.loaded;
+    S.loaded = true;
+    if (first) resumePending();
+    if (S.err === '連線失敗,請檢查網路') S.err = '';
+    const a = document.activeElement;
+    if (S.host && a && a.tagName === 'INPUT') { const b = document.getElementById('bw'); if (b) b.innerHTML = board(); }
+    else render();
+  } catch (e) { if (!S.loaded) { S.err = '連線失敗,請檢查網路'; render(); } }
+}
+
+function stopTimer() {
+  S.ms = Math.round(performance.now() - S.t0);
+  S.phase = 'done'; S.err = '';
+  try { localStorage.setItem('hs_pending', JSON.stringify({ r: S.round, t: S.team, ms: S.ms })); } catch (e) {}
+  render();
+  submit();
+}
+function clearPending() { try { localStorage.removeItem('hs_pending'); } catch (e) {} }
+// 自動上傳:失敗會每 3 秒重試,成績已暫存,重新整理也不會讓該組重玩
+async function submit() {
+  if (S.submitting) return;
+  S.submitting = true;
+  const r = S.round, t = S.team, ms = S.ms;
+  for (let i = 0; i < 100; i++) {
+    try {
+      const d = await api({ action: 'submit', r, t, ms });
+      if (d.ok) { S.cloud[r + '-' + t] = ms; S.err = ''; clearPending(); break; }
+      if (d.error === 'dup') { S.err = ''; clearPending(); break; }
+      if (d.error === 'round') { S.err = '回合已經變動,這筆成績未被接受,請通知主持人。'; clearPending(); break; }
+      S.err = '上傳遇到問題(' + d.error + '),正在自動重試…';
+    } catch (e) { S.err = '網路不穩,正在自動重試…'; }
+    render();
+    await new Promise(res => setTimeout(res, 3000));
+  }
+  S.submitting = false;
+  await load();
+  render();
+}
+// 重新整理後,若有尚未上傳的成績,直接接續上傳同一筆(不能重玩)
+function resumePending() {
+  let p = null;
+  try { p = JSON.parse(localStorage.getItem('hs_pending') || 'null'); } catch (e) {}
+  if (!p) return;
+  if (S.cloud[p.r + '-' + p.t] != null) { clearPending(); return; }
+  S.round = p.r; S.team = p.t; S.ms = p.ms; S.phase = 'done';
+  render(); submit();
+}
+async function resetAll() {
+  if (!S.confirmReset) { S.confirmReset = true; document.getElementById('reset').textContent = '再按一次確認清除'; return; }
+  S.confirmReset = false;
+  try {
+    const d = await api({ action: 'reset', key: S.key });
+    if (d.ok) { S.cloud = {}; S.err = ''; } else S.err = d.error === 'key' ? '主持人密碼錯誤' : '清除失敗';
+  } catch (e) { S.err = '清除失敗,請檢查網路'; }
+  render();
+}
+
+function hostPanel() {
+  return '<div class="card"><b>主持人面板</b><p class="msg" style="text-align:left">投影下方 QR code 給大家掃。回合會在四組都完成後自動進入下一回合。</p>' +
+    '<div id="qr"></div><input id="qrurl" value="' + location.href.split('#')[0].replace(/"/g, '') + '" aria-label="網址"></div>' +
+    '<div class="card"><b>清除所有成績</b><input id="key" type="password" placeholder="主持人密碼"></div>' +
+    '<button class="ghost" id="reset" style="border:1px solid var(--line)">清除所有成績(重新開始)</button>';
+}
+function drawQR() {
+  const u = document.getElementById('qrurl'), q = document.getElementById('qr');
+  if (!u || !q) return;
+  q.innerHTML = '';
+  if (window.QRCode && u.value) new QRCode(q, { text: u.value, width: 220, height: 220, correctLevel: QRCode.CorrectLevel.M });
+}
+
+render();
+load();
+setInterval(load, 2500);
+</script>
+</body>
+</html>
