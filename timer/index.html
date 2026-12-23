@@ -40,6 +40,11 @@ button{font:inherit;cursor:pointer;border:0;border-radius:14px;transition:transf
 button:active{transform:scale(.97)}
 .team{padding:22px 0;font-size:22px;font-weight:700;background:var(--bg);color:var(--fg);border:2px solid var(--line)}
 .team:disabled{opacity:.45}
+button:disabled{cursor:wait;opacity:.5}
+.loading{display:flex;align-items:center;justify-content:center;gap:8px;font-weight:700}
+.loading-spinner{display:inline-block;width:18px;height:18px;flex:none;border:2px solid var(--line);border-top-color:var(--acc);border-radius:50%;animation:loading-spin .8s linear infinite}
+@keyframes loading-spin{to{transform:rotate(360deg)}}
+@media(prefers-reduced-motion:reduce){.loading-spinner{animation:none}}
 .big{width:100%;padding:24px 0;font-size:24px;font-weight:800;color:#fff;background:linear-gradient(180deg,#ff4a43,#d4141c);box-shadow:0 5px 0 #8f0d13,inset 0 2px 0 rgba(255,255,255,.35);border-radius:40px;border:3px solid var(--gold)}
 .big.stop{background:linear-gradient(180deg,#7a1119,#4a070c);box-shadow:0 5px 0 #2a0307,inset 0 2px 0 rgba(255,255,255,.25)}
 .big:disabled{opacity:.5}
@@ -68,126 +73,529 @@ input{font:inherit;width:100%;padding:8px;border:1px solid var(--line);border-ra
 .fx span{position:absolute;top:-8vh;opacity:.55;animation:fall linear infinite}
 @keyframes fall{to{transform:translateY(112vh) rotate(360deg)}}
 @media (prefers-reduced-motion:reduce){.fx{display:none}.alarm,.win,.shh span{animation:none}}
+
+.center{text-align:center}
+.chips{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin:8px 0}
+.chip{border:2px solid var(--line);border-radius:20px;padding:2px 12px;font-weight:700;background:var(--card);font-size:14px}
+.chip.ok{background:color-mix(in srgb,var(--gold) 35%,var(--card));border-color:var(--gold)}
+.live{text-align:center;margin:18px 0;padding:16px 8px 14px;border:4px solid var(--acc);border-radius:24px;background:var(--card);box-shadow:0 0 0 4px var(--gold),0 8px 16px rgba(0,0,0,.18)}
+.live .who{font-weight:900;font-size:20px;color:var(--acc)}
+.live .digits{font-size:68px;font-weight:900;line-height:1.15;color:var(--acc);font-variant-numeric:tabular-nums;text-shadow:3px 3px 0 var(--gold)}
+.live .digits small{font-size:24px;margin-left:4px;text-shadow:none}
+.live.big .digits{font-size:clamp(52px,22vw,104px)}
+.live.big .who{font-size:22px}
+.live .tg{color:var(--mut);font-weight:700}
+.chk{display:flex;align-items:center;gap:8px;margin:12px 0 4px;font-size:14px;color:var(--mut)}
+.chk input{width:auto;margin:0}
+#netbar{position:fixed;left:0;right:0;top:0;z-index:60;text-align:center;background:#5c0a10;color:#fff;font-weight:800;font-size:13px;padding:5px;padding-top:calc(5px + env(safe-area-inset-top,0px));display:none}
+/* 標題框右下角的署名 */
+.hero{padding-bottom:32px}
+.hero .by{position:absolute;right:16px;bottom:9px;font-size:11px;letter-spacing:.5px;color:#ffe9b0;opacity:.95}
+/* 鍵盤提示與按鍵樣式 */
+.keys{text-align:center;color:var(--mut);font-size:13px;margin:10px 0 0}
+kbd{display:inline-block;min-width:22px;padding:1px 7px;border:2px solid var(--fg);border-bottom-width:4px;border-radius:7px;background:var(--bg);color:var(--fg);font:inherit;font-weight:800;font-size:12px;line-height:1.4}
+/* 成績大字(投影用) */
+.res.huge{font-size:76px;line-height:1.1;font-variant-numeric:tabular-nums;text-shadow:3px 3px 0 var(--gold)}
+.errbig{font-size:34px;font-weight:900;color:var(--fg);margin-top:6px}
+/* 本回合結果 */
+.summary .winner{text-align:center;font-size:24px;font-weight:900;color:var(--acc);margin:6px 0 10px}
+table.sum td{font-size:18px;padding:11px 2px}
+table.sum th{font-size:14px}
+table.sum tr.first td{background:color-mix(in srgb,var(--gold) 30%,transparent);font-size:20px}
+/* 大螢幕(電腦 / 投影):整體放大,玩的時候把標題收起來,讓成績佔滿畫面 */
+@media (min-width:900px){ main{zoom:1.5} body.play .hero{padding:10px 12px 26px;margin-bottom:6px} body.play .hero .sw,body.play .hero p,body.play .hero .alarm{display:none} body.play .hero h1{font-size:24px} }
+@media (min-width:1400px){ main{zoom:1.9} }
+@media (min-width:1900px){ main{zoom:2.4} }
+.home-link{display:inline-flex;align-items:center;gap:6px;margin:0 0 10px;padding:5px 12px;background:var(--card);color:var(--fg);border:2px solid var(--line);border-radius:12px;font-size:13px;font-weight:700;text-decoration:none}
+.home-link:active{transform:scale(.97)}
 </style>
 </head>
 <body>
+<div id="netbar">⚠️ 連線不穩,正在自動重試…</div>
 <div class="fx" id="fx" aria-hidden="true"></div>
 <main>
-  <header class="hero"><span class="alarm l">⏰</span><span class="alarm r">⏰</span><svg class="sw" viewBox="0 0 62 70" aria-hidden="true"><rect x="24" y="1" width="14" height="9" rx="2" fill="#f5b301" stroke="#5c0a10" stroke-width="2"/><rect x="29" y="9" width="4" height="7" fill="#f5b301"/><circle cx="31" cy="43" r="25" fill="#fff" stroke="#5c0a10" stroke-width="3"/><circle cx="31" cy="43" r="20" fill="none" stroke="#d4141c" stroke-width="2" stroke-dasharray="1.4 4.2"/><path d="M31 43 L31 27" stroke="#d4141c" stroke-width="3" stroke-linecap="round"/><path d="M31 43 L42 49" stroke="#5c0a10" stroke-width="3" stroke-linecap="round"/><circle cx="31" cy="43" r="3" fill="#5c0a10"/></svg><h1>人體碼錶</h1><p>尾牙大挑戰</p></header>
+  <a class="home-link" href="../" aria-label="返回遊戲大廳">← 回到首頁</a>
+  <header class="hero"><span class="alarm l">⏰</span><span class="alarm r">⏰</span><svg class="sw" viewBox="0 0 62 70" aria-hidden="true"><rect x="24" y="1" width="14" height="9" rx="2" fill="#f5b301" stroke="#5c0a10" stroke-width="2"/><rect x="29" y="9" width="4" height="7" fill="#f5b301"/><circle cx="31" cy="43" r="25" fill="#fff" stroke="#5c0a10" stroke-width="3"/><circle cx="31" cy="43" r="20" fill="none" stroke="#d4141c" stroke-width="2" stroke-dasharray="1.4 4.2"/><path d="M31 43 L31 27" stroke="#d4141c" stroke-width="3" stroke-linecap="round"/><path d="M31 43 L42 49" stroke="#5c0a10" stroke-width="3" stroke-linecap="round"/><circle cx="31" cy="43" r="3" fill="#5c0a10"/></svg><h1>人體碼錶</h1><p>尾牙大挑戰</p><span class="by">By 開拓者彭于晏 Ted</span></header>
   <div id="app"></div>
 </main>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
-<script>
-// ★ 部署 Apps Script 後,把「網頁應用程式網址」貼在這裡 ★
-const API = 'https://script.google.com/macros/s/AKfycbxP2PSrQ54v7ntP75WzwMDSQ5NG5agl7LokairZFvAV7rkJpVCiFbb_BqoFijrL4z2ncg/exec';
+<script type="module">
+import { initializeApp } from 'https://www.gstatic.com/firebasejs/13.5.1/firebase-app.js';
+import { getAuth, signInAnonymously, connectAuthEmulator } from 'https://www.gstatic.com/firebasejs/13.5.1/firebase-auth.js';
+import { getDatabase, ref, onValue, connectDatabaseEmulator } from 'https://www.gstatic.com/firebasejs/13.5.1/firebase-database.js';
+import { getFunctions, httpsCallable, connectFunctionsEmulator } from 'https://www.gstatic.com/firebasejs/13.5.1/firebase-functions.js';
+import { firebaseConfig, region } from '../emoji/firebase-config.js';
 
-const TARGETS = [7, 17, 27, 14], POINTS = [5, 3, 2, 1];
-let savedTeam = null; try { savedTeam = +localStorage.getItem('hs_team') || null; } catch (e) {}
-const S = { team: savedTeam, round: 1, phase: 'pick', t0: 0, ms: null, cloud: {}, host: location.hash === '#host', key: '', err: '', loaded: false };
+const NR = 4, POINTS = [5, 3, 2, 1], MEDAL = ['🥇', '🥈', '🥉', '4'];
+const S = {
+  host: location.hash === '#host', key: '', tin: '', hostMsg: '', showLive: true,
+  gameId: 'timer-initial', revision: -1, cur: 1, targets: {}, rows: [], play: { status: 'idle' }, rawPlay: { status: 'idle' },
+  off: 0, loaded: false, connected: false,
+  phase: 'watch', team: null, round: null, target: null, t0: 0, ms: null, saved: false, rejected: false, busy: false, hostAction: '', err: '', lastKey: '', submitting: false,
+  showMine: false, beginning: false, beginP: null, autoT: null, aborted: false, attemptId: null, seenAttempt: false, attemptGameId: null
+};
+S.showMine = true; // 預設顯示;挑戰者背對螢幕。按 T 可關閉
+try { if (localStorage.getItem('sw_showmine') === '0') S.showMine = false; } catch (e) {}
+try { S.key = sessionStorage.getItem('sw_key') || ''; } catch (e) {}
 const app = document.getElementById('app');
-const get = (r, t) => { const v = S.cloud[r + '-' + t]; return v != null ? v : null; };
-const sec = (ms) => (ms / 1000).toFixed(2);
-
-function roundRank(r) {
-  const tg = TARGETS[r - 1] * 1000;
-  const l = [1, 2, 3, 4].map(t => ({ n: t, ms: get(r, t) }));
-  if (l.some(x => x.ms == null)) return null;
-  l.forEach(x => x.dev = Math.abs(x.ms - tg));
-  const s = [...l].sort((a, b) => a.dev - b.dev);
-  s.forEach(x => { x.pts = POINTS[s.findIndex(y => y.dev === x.dev)]; });
-  return s;
-}
-function cur() { for (let r = 1; r <= 4; r++) if (!roundRank(r)) return r; return 5; }
-function sync() { if (S.phase === 'pick') S.round = Math.min(cur(), 4); }
-
-const MEDAL = ['🥇', '🥈', '🥉', '4'];
+const $ = (id) => document.getElementById(id);
+const sec2 = (ms) => (ms / 1000).toFixed(2);
 const sgn = (d) => (d >= 0 ? '+' : '−') + (Math.abs(d) / 1000).toFixed(2);
+const sleep = (ms) => new Promise(r => setTimeout(r, ms));
+
+// ---------- 資料整理與計分(與後端一致) ----------
+function played(r, t) { return S.rows.find(x => x.r === r && x.t === t) || null; }
+function tgOf(r) { return S.targets[r] != null ? S.targets[r] : null; }
+function scoreRound(r) {
+  const tg = tgOf(r), l = S.rows.filter(x => x.r === r);
+  const complete = new Set(l.map(x => x.t)).size === 4;
+  if (tg == null) return { complete: false, items: [], map: {} };
+  const items = l.map(x => ({ t: x.t, ms: x.ms, dev: Math.abs(x.ms - Math.round(tg * 1000)), sdev: x.ms - Math.round(tg * 1000) })).sort((a, b) => a.dev - b.dev || a.t - b.t);
+  const map = {};
+  items.forEach(x => { const f = items.findIndex(y => y.dev === x.dev); x.rank = f + 1; x.pts = complete ? POINTS[f] : null; map[x.t] = x; });
+  return { complete, items, map };
+}
+function totals() {
+  const tot = { 1: 0, 2: 0, 3: 0, 4: 0 }, dev = { 1: 0, 2: 0, 3: 0, 4: 0 }, sc = {};
+  let done = 0;
+  for (let r = 1; r <= NR; r++) {
+    sc[r] = scoreRound(r);
+    if (sc[r].complete) { done++; sc[r].items.forEach(x => { tot[x.t] += x.pts; dev[x.t] += x.dev; }); }
+  }
+  const order = [1, 2, 3, 4].sort((a, b) => tot[b] - tot[a] || dev[a] - dev[b] || a - b);
+  return { tot, dev, sc, order, done };
+}
+
+// ---------- 畫面元件 ----------
+function dialHTML(n) {
+  return '<div class="dial"><div class="ticks"></div><div class="ticks big5"></div><div class="target">' + n + '<small>秒</small></div></div>';
+}
+function roundBar() {
+  if (S.cur > NR) return '<div class="center"><span class="chip ok">比賽結束 🎉</span></div>';
+  let h = '<div class="center"><span class="chip ok">第 ' + S.cur + ' / ' + NR + ' 回合</span></div><div class="chips">';
+  for (let t = 1; t <= 4; t++) { const p = played(S.cur, t); h += '<span class="chip' + (p ? ' ok' : '') + '">第 ' + t + ' 組 ' + (p ? '✅' : '⏳') + '</span>'; }
+  return h + '</div>';
+}
+// 一個回合四組都玩完、下一回合還沒開始時,顯示「本回合結果」
+function showSummary() {
+  const r = S.cur - 1;
+  if (r < 1 || r > NR) return false;
+  if (!scoreRound(r).complete) return false;
+  if (S.cur <= NR && S.rows.some(x => x.r === S.cur)) return false;
+  return S.play.status !== 'playing';
+}
+function summaryCard(r) {
+  const sc = scoreRound(r), tg = tgOf(r);
+  const winners = sc.items.filter(x => x.rank === 1).map(x => '第 ' + x.t + ' 組');
+  let h = '<div class="card summary"><b>🏁 第 ' + r + ' 回合結果(目標 ' + tg + ' 秒)</b>';
+  h += '<div class="winner">🥇 ' + winners.join('、') + ' 本回合第一名!</div>';
+  h += '<table class="sum"><tr><th>名次</th><th>組別</th><th>秒數</th><th>誤差</th><th>得分</th></tr>';
+  sc.items.forEach(x => {
+    h += '<tr class="' + (x.rank === 1 ? 'first' : '') + '"><td>' + (MEDAL[x.rank - 1] || x.rank) + '</td><td>第 ' + x.t + ' 組</td><td><b>' + sec2(x.ms) + '</b></td><td>' + sgn(x.sdev) + '</td><td class="pts">+' + x.pts + ' 分</td></tr>';
+  });
+  return h + '</table></div>';
+}
+// 旁觀者與主持人看到的畫面:有人挑戰時顯示即時秒數
+function livePanel() {
+  const p = S.play, tg = tgOf(S.cur);
+  if (p.status === 'playing' && S.cur <= NR) {
+    const hide = S.host && !S.showLive;
+    return '<div class="live"><div class="who">🔴 第 ' + p.team + ' 組 挑戰中</div>' +
+      (hide ? '<div class="digits" style="font-size:40px">⏱️ …</div>' : '<div class="digits"><span id="live">0.00</span><small>秒</small></div>') +
+      (tg != null ? '<div class="tg">目標 ' + tg + ' 秒</div>' : '') + '</div>';
+  }
+  let h = showSummary() ? summaryCard(S.cur - 1) : '';
+  if (S.cur > NR) return h;
+  if (tg == null) return h + '<div class="card center"><b>⏳ 等待主持人設定第 ' + S.cur + ' 回合的秒數…</b></div>';
+  return h + '<div class="center sub">第 ' + S.cur + ' 回合目標</div>' + dialHTML(tg) + '<p class="msg">誰要挑戰?</p>';
+}
 
 function board() {
-  const r = S.round, rk = roundRank(r);
-  let h = '<div class="card"><b>⏱️ 第 ' + r + ' 回合排名</b><table><tr><th>名次</th><th>組別</th><th>秒數</th><th>誤差</th><th>得分</th></tr>';
-  if (rk) rk.forEach((x, i) => { h += '<tr class="' + (x.n === S.team ? 'me' : '') + '"><td>' + MEDAL[i] + '</td><td>第 ' + x.n + ' 組</td><td>' + sec(x.ms) + '</td><td>' + (x.dev / 1000).toFixed(2) + '</td><td class="pts">' + x.pts + '</td></tr>'; });
-  else for (let n = 1; n <= 4; n++) h += '<tr class="' + (n === S.team ? 'me' : '') + '"><td>-</td><td>第 ' + n + ' 組</td><td>' + (get(r, n) != null ? '已完成 ✅' : '等待中…') + '</td><td>-</td><td>-</td></tr>';
-  h += '</table>' + (rk ? '' : '<p class="msg">四組都完成後公布秒數並計分</p>') + '</div>';
+  const r = Math.min(S.cur, NR), tg = tgOf(r), sc = scoreRound(r);
+  let h = '';
+  if (!showSummary()) { // 剛好顯示「本回合結果」時,不重複顯示逐組表格
+    h += '<div class="card"><b>⏱️ 第 ' + r + ' 回合挑戰結果' + (tg != null ? '(目標 ' + tg + ' 秒)' : '') + '</b><table><tr><th>組別</th><th>秒數</th><th>誤差</th><th>名次</th><th>得分</th></tr>';
+    const order = [1, 2, 3, 4].sort((a, b) => (sc.map[a] ? sc.map[a].rank : 99) - (sc.map[b] ? sc.map[b].rank : 99) || a - b);
+    order.forEach(t => {
+      const x = sc.map[t];
+      if (x) h += '<tr><td>第 ' + t + ' 組</td><td><b>' + sec2(x.ms) + '</b></td><td>' + sgn(x.sdev) + '</td><td>' + (sc.complete ? (MEDAL[x.rank - 1] || x.rank) : '-') + '</td><td class="pts">' + (x.pts != null ? x.pts : '-') + '</td></tr>';
+      else h += '<tr><td>第 ' + t + ' 組</td><td colspan="4" style="color:var(--mut)">尚未挑戰</td></tr>';
+    });
+    h += '</table>' + (sc.complete ? '' : '<p class="msg small" style="margin:8px 0 0">四組都挑戰完才會排名計分(誤差最小者 5 分)</p>') + '</div>';
+  }
 
-  const tot = [0, 0, 0, 0], cell = {}; let done = 0; const fin = [];
-  for (let i = 1; i <= 4; i++) { const q = roundRank(i); if (q) { done++; fin[i] = true; q.forEach(x => { tot[x.n - 1] += x.pts; cell[i + '-' + x.n] = { pts: x.pts, ms: x.ms, dev: x.ms - TARGETS[i - 1] * 1000 }; }); } }
-  const order = [1, 2, 3, 4].sort((a, b) => tot[b - 1] - tot[a - 1]);
-  h += '<div class="card"><b>🏆 總積分與每回合秒數</b> <span style="color:var(--mut)">(' + done + '/4 回合)</span><div class="scroll"><table class="tot"><tr><th>組別</th>';
-  for (let i = 1; i <= 4; i++) h += '<th>R' + i + (fin[i] ? '<br><small>' + TARGETS[i - 1] + ' 秒</small>' : '') + '</th>';
-  h += '<th>總分</th></tr>';
-  order.forEach(n => {
-    h += '<tr class="' + (n === S.team ? 'me' : '') + '"><td><b>第 ' + n + ' 組</b></td>';
-    for (let i = 1; i <= 4; i++) { const c = cell[i + '-' + n]; h += '<td>' + (c ? '<b>' + sec(c.ms) + '</b><br><small>' + sgn(c.dev) + ' ・ ' + c.pts + ' 分</small>' : '-') + '</td>'; }
-    h += '<td class="pts" style="font-size:20px">' + tot[n - 1] + '</td></tr>';
+  const T = totals();
+  h += '<div class="card"><b>🏆 總積分與每回合秒數</b> <span style="color:var(--mut)">(' + T.done + '/' + NR + ' 回合)</span><div class="scroll"><table class="tot"><tr><th>組別</th>';
+  for (let i = 1; i <= NR; i++) h += '<th>R' + i + (tgOf(i) != null ? '<br><small>' + tgOf(i) + ' 秒</small>' : '') + '</th>';
+  h += '<th>總分</th><th>累計誤差</th></tr>';
+  T.order.forEach(t => {
+    h += '<tr><td><b>第 ' + t + ' 組</b></td>';
+    for (let i = 1; i <= NR; i++) {
+      const x = T.sc[i].map[t];
+      h += '<td>' + (x ? '<b>' + sec2(x.ms) + '</b><br><small>' + sgn(x.sdev) + ' ・ ' + (x.pts != null ? x.pts + ' 分' : '待計分') + '</small>' : '-') + '</td>';
+    }
+    h += '<td class="pts" style="font-size:20px">' + T.tot[t] + '</td><td>' + (T.done ? (T.dev[t] / 1000).toFixed(2) : '-') + '</td></tr>';
   });
-  h += '</table></div><p class="msg small" style="margin:8px 0 0">格子內:實際秒數 / 與目標的差距(+ 太慢、− 太快)・ 該回合得分</p>';
-  if (done === 4) {
-    const top = Math.max(...tot), w = [1, 2, 3, 4].filter(n => tot[n - 1] === top);
-    h += '<div class="win">🎉 冠軍:' + w.map(n => '第 ' + n + ' 組').join('、') + ' 🎉<br><small>' + top + ' 分' + (w.length > 1 ? '(同分並列)' : '') + '</small></div>';
+  h += '</table></div><p class="msg small" style="margin:8px 0 0">格子內:實際秒數 / 與目標的差距(+ 太慢、− 太快)・ 該回合得分。總分相同時,累計誤差小的排前面。</p>';
+  if (T.done === NR) {
+    const top = T.order[0], w = T.order.filter(t => T.tot[t] === T.tot[top] && T.dev[t] === T.dev[top]);
+    h += '<div class="win">🎉 冠軍:' + w.map(n => '第 ' + n + ' 組').join('、') + ' 🎉<br><small>' + T.tot[top] + ' 分 ・ 累計誤差 ' + (T.dev[top] / 1000).toFixed(2) + ' 秒</small></div>';
     if (!S.confetti) { S.confetti = true; burst(); }
   }
   return h + '</div>';
 }
 
-function render() {
-  sync();
-  document.body.classList.toggle('running', S.phase === 'running');
-  const r = S.round, fin = cur() === 5 && S.phase === 'pick', T = TARGETS[r - 1];
-  const waiting = S.phase === 'pick' && !S.host && S.team && !fin && get(r, S.team) != null;
-  let h = '';
-  if (!S.loaded && !S.err) h += '<p class="msg">連線中…</p>';
-  if (fin) h += '<p class="sub">🎊 比賽結束,感謝參與!🎊</p>';
-  else if (S.host) h += '<p class="sub">目前:第 ' + r + ' 回合(' + T + ' 秒)</p>';
-  else if (S.phase === 'pick') h += '<p class="sub">第 ' + r + ' 回合 / 共 4 回合</p>';
-  else h += '<p class="sub">第 ' + r + ' 回合 ・ 心裡默數,不看時間!</p>' + (S.phase !== 'done' ? '<div class="dial"><div class="ticks"></div><div class="ticks big5"></div><div class="target">' + T + '<small>秒</small></div></div>' : '');
-
-  if (S.host) h += hostPanel();
-  else if (fin) { /* 只顯示下方排行榜 */ }
-  else if (S.phase === 'pick' && !S.team) {
-    h += '<div class="card"><b>👋 第一次進入,請選擇你的組別</b><p class="msg small" style="margin:4px 0 12px">選完之後,後面回合會自動帶入,不用再選。</p><div class="grid">';
-    for (let n = 1; n <= 4; n++) { const d = get(r, n) != null; h += '<button class="team" data-team="' + n + '"' + (d ? ' disabled' : '') + '>第 ' + n + ' 組' + (d ? '<br><small>本回合已完成</small>' : '') + '</button>'; }
-    h += '</div></div>';
-  } else if (S.phase === 'pick' && waiting) {
-    h += '<div class="card" style="text-align:center"><span class="badge">第 ' + S.team + ' 組</span><p class="msg">本回合你已完成 ✅<br>等其他組玩完就會自動進入下一回合</p></div>';
-  } else if (S.phase === 'pick') {
-    h += '<div class="card" style="text-align:center"><span class="badge">第 ' + S.team + ' 組</span><p class="msg">第 ' + r + ' 回合,準備好了嗎?</p><button class="big" id="ready">準備好了,看題目 🎯</button></div>';
-  } else if (S.phase === 'ready') {
-    h += '<p class="msg"><span class="badge" style="font-size:18px;padding:3px 14px">第 ' + S.team + ' 組</span></p><button class="big" id="go">⏱️ 開始計時</button><button class="ghost" id="back">先返回</button>';
-  } else if (S.phase === 'running') {
-    h += '<div class="shh">⏳ 數數中<span>.</span><span>.</span><span>.</span></div><p class="msg">數到 ' + T + ' 秒就按下面的按鈕</p><button class="big stop" id="stop">⏹️ 結束計時</button>';
-  } else {
-    const ok = !!roundRank(r), saved = get(r, S.team) != null, dv = Math.abs(S.ms - T * 1000) / 1000;
-    const face = dv < 0.3 ? '🎯 神準!' : dv < 1 ? '👏 不錯喔!' : dv < 3 ? '😅 還差一點' : '😂 再接再厲';
-    h += '<div class="card" style="text-align:center"><div class="msg" style="margin-top:0">第 ' + S.team + ' 組 你數到了</div><div class="res">' + sec(S.ms) + ' 秒</div><div class="msg">誤差 ' + dv.toFixed(2) + ' 秒 ・ ' + face + '</div></div>';
-    if (!saved) h += '<p class="msg">⏳ 成績上傳中,請稍候…<br><small>網路不穩時會自動重試,請不要關閉頁面</small></p>';
-    else h += '<button class="big" id="next"' + (ok ? '' : ' disabled') + '>' + (ok ? (r < 4 ? '進入下一回合 ➜' : '看最終結果 🏆') : '⏳ 等待其他組完成…') + '</button>';
-  }
-  if (S.err) h += '<p class="warn">' + S.err + '</p>';
-  if (!S.host && S.team && (S.phase === 'pick' || S.phase === 'ready') && !fin) h += '<button class="ghost small" id="chg">選錯組別?點此更換</button>';
-  h += '<div id="bw">' + ((S.host || S.phase === 'done' || fin || waiting) ? board() : '') + '</div>';
-  app.innerHTML = h;
-
-  app.querySelectorAll('[data-team]').forEach(b => b.onclick = () => { S.team = +b.dataset.team; try { localStorage.setItem('hs_team', S.team); } catch (e) {} S.err = ''; render(); });
-  const on = (id, f) => { const e = document.getElementById(id); if (e) e.onclick = f; };
-  on('ready', () => { S.phase = 'ready'; render(); });
-  on('go', () => { S.t0 = performance.now(); S.phase = 'running'; render(); });
-  on('back', () => { S.phase = 'pick'; render(); });
-  on('next', () => { S.phase = 'pick'; S.err = ''; render(); });
-  on('stop', stopTimer);
-  on('reset', resetAll);
-  on('chg', () => {
-    const e = document.getElementById('chg');
-    if (!S.confirmChg) { S.confirmChg = true; e.textContent = '再按一次確認更換組別'; return; }
-    S.confirmChg = false; S.team = null; S.phase = 'pick'; try { localStorage.removeItem('hs_team'); } catch (x) {} render();
-  });
-  const k = document.getElementById('key'); if (k) { k.value = S.key; k.oninput = () => { S.key = k.value; }; }
-  const u = document.getElementById('qrurl'); if (u) { u.oninput = drawQR; drawQR(); }
+function loadingStatus(message) {
+  return '<p class="msg loading" role="status"><span class="loading-spinner" aria-hidden="true"></span><span>' + message + '</span></p>';
 }
 
-// 背景飄落的小裝飾
+function hostPanel() {
+  const cur = S.cur, tg = tgOf(cur), started = S.rows.some(x => x.r === cur), fin = cur > NR;
+  const cnt = new Set(S.rows.filter(x => x.r === cur).map(x => x.t)).size;
+  const disabled = S.busy || !S.loaded || !S.connected ? ' disabled' : '';
+  let h = '<div class="card"><b>🎛️ 主持人面板</b><input type="password" id="key" placeholder="主持人密碼" autocomplete="off"' + (S.busy ? ' disabled' : '') + '>';
+  if (fin) h += '<p class="msg">四個回合都結束了 🎉</p>';
+  else if (started || S.play.status === 'playing') h += '<p class="msg">第 ' + cur + ' 回合進行中(已挑戰完 ' + cnt + '/4 組' + (S.play.status === 'playing' ? ',第 ' + S.play.team + ' 組挑戰中' : '') + ')<br>目前題目:<b>' + tg + ' 秒</b><br><small>四組都挑戰完之後,才能換題目</small></p>';
+  else {
+    h += '<p class="msg" style="margin-bottom:2px">第 ' + cur + ' 回合' + (tg != null ? ' ・ 目前題目:<b style="font-size:20px;color:var(--acc)">' + tg + ' 秒</b>' : ' 要出幾秒?') + '</p>';
+    if (tg != null) h += '<p class="msg small" style="margin-top:0">不換題目的話,會繼續使用 ' + tg + ' 秒</p>';
+    h += '<input type="number" id="tin" inputmode="decimal" step="0.1" min="1" max="120" placeholder="' + (tg != null ? '輸入新的秒數,例如 21' : '輸入秒數,例如 21') + '" style="text-align:center;font-size:22px;font-weight:800"' + (S.busy ? ' disabled' : '') + '>' +
+      '<button class="big" id="settg" style="margin-top:10px;padding:16px 0;font-size:20px"' + disabled + '>' + (tg != null ? '🔄 換題目' : '設定第 ' + cur + ' 回合秒數') + '</button>';
+  }
+  if (S.busy) h += loadingStatus({ setTarget: '正在設定題目…', cancel: '正在取消挑戰…', reset: '正在清除成績…', sync: '正在要求成績同步…' }[S.hostAction] || '處理中…');
+  if (S.hostMsg) h += '<p class="' + (S.hostMsg.indexOf('✅') === 0 ? 'msg' : 'warn') + '">' + S.hostMsg + '</p>';
+  if (S.play.status === 'playing') h += '<button class="ghost" id="cancel" style="border:1px solid var(--line)"' + disabled + '>取消目前玩家(對方卡住或離開時使用)</button>';
+  h += '</div>';
+  h += '<div class="card"><b>QR code</b><p class="msg small" style="margin:2px 0">投影給大家掃(網址不含 #host)</p><div id="qr"></div><input type="text" id="qrurl" value="' + location.href.split('#')[0].replace(/"/g, '') + '" aria-label="網址"></div>';
+  h += '<button class="ghost" id="sync" style="border:1px solid var(--line);margin-bottom:8px"' + disabled + '>重新同步 Google Sheets 成績</button>';
+  h += '<button class="ghost" id="reset" style="border:1px solid var(--line)"' + disabled + '>清除所有成績(重新開始)</button>';
+  return h;
+}
+
+function keyHint(t) { return '<p class="keys">⌨️ ' + t + '</p>'; }
+function render() {
+  document.body.classList.toggle('running', S.phase === 'running');
+  document.body.classList.toggle('play', !S.host && S.phase !== 'watch');
+  const fin = S.cur > NR;
+  let h = '', showBoard = false;
+  if (!S.loaded && !S.err) h += '<p class="msg">連線中…</p>';
+  if (S.host) {
+    h += roundBar() + hostPanel() + '<div id="lv">' + livePanel() + '</div>'; showBoard = true;
+  } else if (S.phase === 'watch') {
+    h += roundBar() + '<div id="lv">' + livePanel() + '</div>';
+    if (!fin) {
+      const tg = tgOf(S.cur), playing = S.play.status === 'playing';
+      h += '<button class="big" id="join"' + ((tg == null || playing || !S.loaded || !S.connected) ? ' disabled' : '') + '>我要挑戰 ➜</button>';
+      if (tg != null && playing) h += '<p class="msg small">目前有人正在挑戰,請稍候</p>';
+      h += keyHint('按 <kbd>1</kbd>~<kbd>4</kbd> 選組別 ・ <kbd>空白鍵</kbd> 開始 / 結束計時');
+    }
+    showBoard = true;
+  } else if (S.phase === 'pick') {
+    h += '<p class="sub">第 ' + S.cur + ' 回合 ・ 每次挑戰都要選擇組別</p><div class="card"><b>你是哪一組?</b><div class="grid" style="margin-top:8px">';
+    for (let t = 1; t <= 4; t++) { const d = !!played(S.cur, t); h += '<button class="team" data-team="' + t + '"' + (d ? ' disabled' : '') + '>第 ' + t + ' 組' + (d ? '<br><small>本回合已挑戰</small>' : '') + '</button>'; }
+    h += '</div></div><button class="ghost" id="cancelpick">返回</button>';
+  } else if (S.phase === 'ready') {
+    h += '<div class="center" style="margin-top:6px"><span class="badge">第 ' + S.team + ' 組</span></div><p class="sub" style="margin-top:8px">第 ' + S.cur + ' 回合目標</p>' + dialHTML(tgOf(S.cur));
+    h += '<button class="big" id="go"' + (!S.connected ? ' disabled' : '') + '>⏱️ 開始計時</button>';
+    h += keyHint('按 <kbd>空白鍵</kbd> 開始 ・ <kbd>1</kbd>~<kbd>4</kbd> 換組別 ・ <kbd>T</kbd> 計時中顯示秒數:' + (S.showMine ? '開' : '關'));
+    h += '<button class="ghost" id="back">換組別 / 返回</button>';
+  } else if (S.phase === 'running') {
+    h += '<div class="center"><span class="badge" style="font-size:20px;padding:3px 16px">第 ' + S.team + ' 組</span></div>';
+    if (S.showMine) h += '<div class="live big"><div class="who">🔴 計時中 ・ 目標 ' + S.target + ' 秒</div><div class="digits"><span id="mylive">0.00</span><small>秒</small></div></div>';
+    else h += '<p class="sub" style="margin-top:8px">心裡默數,不看時間!</p>' + dialHTML(S.target) + '<div class="shh">⏳ 數數中…</div>';
+    if (S.beginning) h += loadingStatus('正在確認挑戰，計時持續進行…');
+    h += '<button class="big stop" id="stop">⏹️ 結束計時</button>' + keyHint('再按一次 <kbd>空白鍵</kbd> 結束計時 ・ <kbd>T</kbd> 顯示 / 隱藏秒數');
+  } else {
+    const tgt = S.target != null ? S.target : tgOf(S.round), sd = S.ms - Math.round(tgt * 1000), dv = (Math.abs(sd) / 1000).toFixed(2);
+    const face = Math.abs(sd) < 300 ? '🎯 神準!' : Math.abs(sd) < 1000 ? '👏 不錯喔!' : Math.abs(sd) < 3000 ? '😅 還差一點' : '😂 再接再厲';
+    const dir = sd === 0 ? '剛剛好!' : (sd > 0 ? '比目標慢了' : '比目標快了');
+    h += '<div class="card center"><div class="msg" style="margin-top:0">第 ' + S.team + ' 組 你停在</div><div class="res huge">' + sec2(S.ms) + ' 秒</div>' +
+      '<div class="errbig">誤差 ' + dv + ' 秒</div><div class="msg">' + dir + ' ・ 目標 ' + tgt + ' 秒 ・ ' + face + '</div></div>';
+    if (!S.saved) {
+      if (S.beginning || S.submitting) h += loadingStatus(S.beginning ? '正在確認挑戰，稍後上傳成績…' : '成績上傳中，請稍候…') + '<p class="msg small">網路不穩時會自動重試，請不要關閉頁面</p>';
+      else if (S.err) h += '<button class="big" id="retry">重新上傳</button>';
+      else h += loadingStatus('準備上傳成績…');
+    }
+    else {
+      const last = !S.rejected && scoreRound(S.round).complete;
+      h += (S.rejected ? '' : '<p class="msg">✅ 成績已記錄' + (last ? '<br><b>🏁 四組都挑戰完了!即將顯示本回合結果…</b>' : '') + '</p>');
+      h += '<button class="big" id="next">' + (last ? '立刻查看本回合結果 ➜' : '換下一位 ➜') + '</button>' + keyHint('按 <kbd>空白鍵</kbd> 繼續' + (last ? '' : ' ・ 或直接按 <kbd>1</kbd>~<kbd>4</kbd> 選下一組'));
+    }
+  }
+  if (S.err) h += '<p class="warn">' + S.err + '</p>';
+  h += '<div id="bw">' + (showBoard ? board() : '') + '</div>';
+  app.innerHTML = h;
+
+  app.querySelectorAll('[data-team]').forEach(b => b.onclick = () => pickTeamKey(+b.dataset.team));
+  const on = (id, f) => { const e = $(id); if (e) e.onclick = f; };
+  on('join', () => { S.phase = 'pick'; S.err = ''; S.lastKey = ''; render(); });
+  on('cancelpick', () => { S.phase = 'watch'; S.lastKey = ''; render(); });
+  on('back', () => { S.phase = 'watch'; S.team = null; S.err = ''; S.lastKey = ''; render(); });
+  on('go', startRun);
+  on('stop', stopRun);
+  on('next', () => nextPlayer());
+  on('settg', setTarget);
+  on('cancel', () => hostAct('cancel'));
+  on('reset', resetAll);
+  on('sync', () => hostAct('sync'));
+  on('retry', submitEnd);
+  const k = $('key'); if (k) { k.value = S.key; k.oninput = () => { S.key = k.value; try { sessionStorage.setItem('sw_key', S.key); } catch (e) {} }; }
+  const ti = $('tin'); if (ti) { ti.value = S.tin; ti.oninput = () => { S.tin = ti.value; }; }
+  const sl = $('showlive'); if (sl) sl.onchange = () => { S.showLive = sl.checked; S.lastKey = ''; render(); };
+  const u = $('qrurl'); if (u) { u.oninput = drawQR; drawQR(); }
+  tick();
+}
+
+// ---------- 動作 ----------
+let callAction;
+async function api(body) {
+  if (!callAction) throw new Error('Firebase 尚未連線');
+  return (await callAction(body)).data;
+}
+function pickTeamKey(n) {
+  if (S.host || !S.loaded || !S.connected) return;
+  if (S.phase === 'done' && S.saved) { nextPlayer(n); return; }
+  if (S.phase !== 'watch' && S.phase !== 'pick' && S.phase !== 'ready') return;
+  if (S.cur > NR) return;
+  if (tgOf(S.cur) == null) { S.err = '主持人還沒有設定本回合的秒數。'; S.lastKey = ''; render(); return; }
+  if (S.play.status === 'playing') { S.err = '目前有人正在挑戰，請稍候。'; S.lastKey = ''; render(); return; }
+  if (played(S.cur, n)) { S.err = '第 ' + n + ' 組在本回合已經挑戰過了。'; S.lastKey = ''; render(); return; }
+  S.team = n; S.phase = 'ready'; S.err = ''; S.lastKey = ''; render();
+}
+function nextPlayer(n) {
+  clearTimeout(S.autoT); S.autoT = null;
+  S.phase = 'watch'; S.team = null; S.saved = false; S.rejected = false; S.err = ''; S.lastKey = '';
+  render();
+  if (n) pickTeamKey(n);
+}
+async function beginRetry(body) {
+  for (let i = 0; i < 3; i++) {
+    let d;
+    try { d = await api(body); } catch (e) { await sleep(700); continue; }
+    if (d.ok) return d;
+    throw { code: d.error };
+  }
+  throw { code: 'net' };
+}
+function abortRun(code) {
+  if (S.phase !== 'running' && S.phase !== 'done') return;
+  S.err = code === 'busy' ? '現在有其他組正在挑戰，這次不算，請等他們結束。'
+    : code === 'played' ? '這一組在本回合已經挑戰過了。'
+    : code === 'notarget' ? '主持人還沒有設定本回合的秒數。'
+    : code === 'stale' ? '回合或題目已更新，請重新選組。'
+    : (code === 'cancelled' || code === 'noplay') ? '這次挑戰已取消或逾時，請重新選組。'
+    : code === 'finished' ? '比賽已經結束了。'
+    : '無法連線到伺服器，請通知主持人確認後再試。';
+  S.aborted = true; S.beginning = false; S.beginP = null; clearPending(); clearTimeout(S.autoT); S.autoT = null;
+  S.phase = 'watch'; S.team = null; S.saved = false; S.lastKey = ''; render();
+}
+// Use the monotonic browser clock for the stage computer's timing. The backend
+// atomically reserves the attempt and records the result once, including retries.
+function startRun() {
+  if (S.phase !== 'ready' || !S.loaded || !S.connected) return;
+  const tg = tgOf(S.cur);
+  if (tg == null) { S.err = '主持人還沒有設定本回合的秒數。'; S.lastKey = ''; render(); return; }
+  if (S.play.status === 'playing') { S.err = '目前有其他組正在挑戰，請稍候。'; S.lastKey = ''; render(); return; }
+  S.round = S.cur; S.target = tg; S.ms = null; S.saved = false; S.rejected = false; S.aborted = false; S.err = '';
+  S.attemptGameId = S.gameId; S.attemptId = Array.from(crypto.getRandomValues(new Uint8Array(16)), byte => byte.toString(16).padStart(2, '0')).join(''); S.seenAttempt = false;
+  const attemptId = S.attemptId;
+  S.t0 = performance.now(); S.beginning = true; S.phase = 'running'; S.lastKey = ''; render();
+  S.beginP = beginRetry({ action: 'begin', gameId: S.attemptGameId, round: S.round, team: S.team, target: tg, attemptId });
+  S.beginP.then(() => {
+    if (S.attemptId === attemptId && !S.aborted) { S.beginning = false; S.lastKey = ''; render(); }
+  }, e => { if (S.attemptId === attemptId) abortRun(e && e.code); });
+}
+function stopRun() {
+  if (S.phase !== 'running') return;
+  S.ms = Math.round(performance.now() - S.t0);
+  S.phase = 'done'; S.saved = false; S.err = '';
+  try { localStorage.setItem('sw_pending_v2', JSON.stringify({ gameId: S.attemptGameId, attemptId: S.attemptId, r: S.round, t: S.team, ms: S.ms, tg: S.target })); } catch (e) {}
+  S.lastKey = ''; render(); submitEnd();
+}
+function clearPending() { try { localStorage.removeItem('sw_pending_v2'); } catch (e) {} }
+function scheduleSummary() {
+  if (S.phase !== 'done' || !S.saved || S.rejected || !scoreRound(S.round).complete || S.autoT) return;
+  S.autoT = setTimeout(() => { S.autoT = null; if (S.phase === 'done' && S.saved) nextPlayer(); }, 6000);
+}
+async function submitEnd() {
+  if (S.submitting === S.attemptId || S.saved || S.phase !== 'done') return;
+  const attemptId = S.attemptId;
+  S.submitting = attemptId; S.lastKey = ''; render();
+  const body = { action: 'end', gameId: S.attemptGameId, attemptId, r: S.round, t: S.team, ms: S.ms };
+  try {
+    if (S.beginP) await S.beginP;
+    if (S.aborted || S.attemptId !== attemptId) return;
+    S.beginP = null;
+    for (let i = 0; i < 12; i++) {
+      if (S.aborted || S.attemptId !== attemptId) return;
+      try {
+        const d = await api(body);
+        if (S.aborted || S.attemptId !== attemptId) return;
+        if (d.ok) { S.ms = d.ms; S.saved = true; S.err = ''; clearPending(); break; }
+        if (['noplay', 'played', 'stale', 'bad'].includes(d.error)) {
+          S.err = '這次成績沒有被接受(挑戰已被取消、逾時或回合已更新)，請通知主持人。';
+          S.saved = true; S.rejected = true; clearPending(); break;
+        }
+        S.err = '上傳遇到問題，正在自動重試…';
+      } catch (e) { S.err = '網路不穩，正在自動重試…'; }
+      S.lastKey = ''; render(); await sleep(1500);
+    }
+  } catch (e) { /* The begin handler reports failed starts. */ }
+  finally {
+    if (S.submitting === attemptId) S.submitting = false;
+    if (S.attemptId === attemptId && !S.aborted) {
+      if (!S.saved) S.err = '成績尚未上傳，請按重新上傳。';
+      scheduleSummary(); S.lastKey = ''; render();
+    }
+  }
+}
+function resumePending() {
+  let pending;
+  try { pending = JSON.parse(localStorage.getItem('sw_pending_v2') || 'null'); } catch (e) { return; }
+  if (!pending) return;
+  if (pending.gameId !== S.gameId || !pending.attemptId || played(pending.r, pending.t)) { clearPending(); return; }
+  S.attemptGameId = pending.gameId; S.attemptId = pending.attemptId;
+  S.round = pending.r; S.team = pending.t; S.ms = pending.ms; S.target = pending.tg; S.phase = 'done'; S.saved = false; S.aborted = false;
+  S.lastKey = ''; render(); submitEnd();
+}
+async function hostAct(action, extra) {
+  if (!S.loaded || !S.connected || S.busy) return;
+  S.busy = true; S.hostAction = action; S.hostMsg = ''; S.lastKey = ''; render();
+  try {
+    const d = await api({ action, key: S.key, gameId: S.gameId, round: S.cur, revision: S.revision, ...(extra || {}) });
+    if (!d.ok) S.hostMsg = d.error === 'key' ? '主持人密碼錯誤' : d.error === 'range' ? '秒數請輸入 1 到 120 之間' : d.error === 'started' ? '本回合已經有人挑戰，不能再修改' : d.error === 'playing' ? '現在有人正在挑戰，結束後才能換題目' : d.error === 'stale' ? '遊戲狀態已更新，請再試一次' : d.error === 'finished' ? '比賽已經結束' : '操作失敗(' + d.error + ')';
+    else if (action === 'setTarget') { S.tin = ''; S.hostMsg = '✅ 第 ' + d.round + ' 回合的題目已設定為 ' + d.target + ' 秒'; }
+    else if (action === 'sync') S.hostMsg = '✅ 已要求同步成績';
+  } catch (e) { S.hostMsg = '網路不穩，請再試一次'; }
+  finally { S.busy = false; S.hostAction = ''; S.lastKey = ''; render(); }
+}
+function setTarget() {
+  const v = parseFloat(S.tin);
+  if (!Number.isFinite(v)) { S.hostMsg = '請先輸入秒數'; S.lastKey = ''; render(); return; }
+  hostAct('setTarget', { seconds: v });
+}
+async function resetAll() {
+  if (!S.confirmReset) { S.confirmReset = true; $('reset').textContent = '再按一次確認清除'; return; }
+  S.confirmReset = false;
+  await hostAct('reset');
+}
+function drawQR() {
+  const u = $('qrurl'), q = $('qr');
+  if (!u || !q) return;
+  q.innerHTML = '';
+  if (window.QRCode && u.value) new QRCode(q, { text: u.value, width: 220, height: 220, correctLevel: QRCode.CorrectLevel.M });
+}
+
+// ---------- 即時秒數與 Firebase 狀態 ----------
+const MAX_PLAY_MS = 5 * 60 * 1000;
+function effectivePlay() {
+  const p = S.rawPlay;
+  return p.status === 'playing' && Date.now() + S.off - p.startedAt > MAX_PLAY_MS ? { status: 'idle' } : p;
+}
+function tick() {
+  const effective = effectivePlay();
+  if (S.play.status !== effective.status || S.play.id !== effective.id) {
+    S.play = effective;
+    if (S.phase === 'running' && S.seenAttempt && effective.status === 'idle') { abortRun('cancelled'); return; }
+    S.lastKey = ''; render(); return;
+  }
+  const e = $('live');
+  if (e && S.play.status === 'playing') {
+    const t = (Math.max(0, Date.now() + S.off - S.play.startedAt) / 1000).toFixed(2);
+    if (e.textContent !== t) e.textContent = t;
+  }
+  const m = $('mylive');
+  if (m && S.phase === 'running') {
+    const t = ((performance.now() - S.t0) / 1000).toFixed(2);
+    if (m.textContent !== t) m.textContent = t;
+  }
+}
+setInterval(tick, 50);
+function viewKey() {
+  return [S.gameId, S.host, S.phase, S.cur, tgOf(S.cur), S.play.status, S.play.id, S.rows.length, S.err, S.hostMsg, S.saved, S.showLive, S.showMine, S.loaded, S.connected, showSummary()].join('|');
+}
+function applySnapshot(snapshot) {
+  const d = snapshot.val() || { gameId: 'timer-initial', revision: 0, cur: 1, play: { status: 'idle' } };
+  if (d.revision < S.revision) return;
+  const first = !S.loaded, changedGame = S.gameId !== d.gameId, changedRound = S.cur !== d.cur;
+  S.gameId = d.gameId; S.revision = d.revision; S.cur = d.cur;
+  S.targets = d.targets || {}; S.rows = Object.values(d.rows || {}).filter(Boolean);
+  S.rawPlay = d.play || { status: 'idle' }; S.play = effectivePlay(); S.loaded = true;
+  if (changedGame) {
+    S.confetti = false;
+    if (S.phase === 'running' || S.phase === 'done') { abortRun('stale'); return; }
+    if (S.phase === 'pick' || S.phase === 'ready') nextPlayer();
+  }
+  if (S.phase === 'running') {
+    if (S.play.status === 'playing' && S.play.id === S.attemptId) S.seenAttempt = true;
+    else if (S.play.status === 'playing' || S.seenAttempt) { abortRun('cancelled'); return; }
+    return;
+  }
+  if (S.phase === 'ready' && (changedRound || S.play.status === 'playing' || played(S.cur, S.team))) nextPlayer();
+  if (first && !S.host) resumePending();
+  scheduleSummary();
+  const key = viewKey();
+  if (key !== S.lastKey) {
+    const focused = S.host && ['key', 'tin'].includes(document.activeElement?.id) ? document.activeElement.id : null;
+    S.lastKey = key; render();
+    if (focused && $(focused)) $(focused).focus({ preventScroll: true });
+  }
+}
+async function connect() {
+  const useEmulator = location.hostname === 'localhost' && new URLSearchParams(location.search).has('emulator');
+  const config = useEmulator ? { apiKey: 'demo-key', appId: 'demo-app', projectId: 'demo-emoji', databaseURL: 'https://demo-emoji-default-rtdb.firebaseio.com' } : firebaseConfig;
+  if (!config) { S.err = 'Firebase 尚未設定，請先完成專案設定。'; render(); return; }
+  try {
+    const firebase = initializeApp(config);
+    const auth = getAuth(firebase), db = getDatabase(firebase), functions = getFunctions(firebase, region);
+    if (useEmulator) {
+      connectAuthEmulator(auth, 'http://localhost:9099');
+      connectDatabaseEmulator(db, 'localhost', 9000);
+      connectFunctionsEmulator(functions, 'localhost', 5001);
+    }
+    await signInAnonymously(auth);
+    callAction = httpsCallable(functions, 'timerAction', { timeout: 18000 });
+    onValue(ref(db, '.info/serverTimeOffset'), snap => { S.off = snap.val() || 0; });
+    onValue(ref(db, '.info/connected'), snap => {
+      const connected = snap.val() === true;
+      if (connected === S.connected) return;
+      S.connected = connected; $('netbar').style.display = connected ? 'none' : 'block';
+      if (connected && S.loaded && S.phase === 'done' && !S.saved) submitEnd();
+      if (S.phase !== 'running') { S.lastKey = ''; render(); }
+    });
+    onValue(ref(db, 'timer/public'), applySnapshot, () => { S.err = '無法讀取遊戲狀態，請檢查 Firebase 權限。'; S.lastKey = ''; render(); });
+  } catch (e) { S.err = 'Firebase 連線失敗，請檢查網路及專案設定。'; S.lastKey = ''; render(); }
+}
+
+// ---------- 鍵盤快捷鍵(電腦用) ----------
+document.addEventListener('keydown', (e) => {
+  if (S.host || e.ctrlKey || e.metaKey || e.altKey || e.isComposing || e.keyCode === 229) return;
+  const tag = (e.target && e.target.tagName) || '';
+  if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
+  const k = e.key;
+  if (k === ' ' || k === 'Spacebar') {
+    e.preventDefault();
+    if (e.repeat) return;
+    if (S.phase === 'ready') startRun();
+    else if (S.phase === 'running') stopRun();
+    else if (S.phase === 'done' && S.saved) nextPlayer();
+    return;
+  }
+  if (k === 'Enter' && !e.repeat && S.phase === 'done' && S.saved) { e.preventDefault(); nextPlayer(); return; }
+  if (k === 'Escape' && S.phase === 'ready') { nextPlayer(); return; }
+  if (k === 't' || k === 'T') {
+    S.showMine = !S.showMine;
+    try { localStorage.setItem('sw_showmine', S.showMine ? '1' : '0'); } catch (x) {}
+    if (S.phase === 'ready' || S.phase === 'running') { S.lastKey = ''; render(); }
+    return;
+  }
+  if (/^[1-4]$/.test(k)) pickTeamKey(+k);
+});
+document.addEventListener('keyup', (e) => { if (!S.host && (e.key === ' ' || e.key === 'Spacebar')) e.preventDefault(); });
+
+// ---------- 裝飾 ----------
 (function () {
-  const fx = document.getElementById('fx'), icons = ['⏰', '⏱️', '⏳', '🕒', '✨', '🔔'];
+  const fx = $('fx'), icons = ['⏰', '⏱️', '⏳', '🕒', '✨', '🔔'];
   for (let i = 0; i < 14; i++) {
     const e = document.createElement('span');
     e.textContent = icons[i % icons.length];
@@ -199,7 +607,7 @@ function render() {
   }
 })();
 function burst() {
-  const fx = document.getElementById('fx'), icons = ['🎉', '🎊', '⏰', '⏱️', '✨'];
+  const fx = $('fx'), icons = ['🎉', '🎊', '⏰', '⏱️', '✨'];
   for (let i = 0; i < 24; i++) {
     const e = document.createElement('span');
     e.textContent = icons[i % icons.length];
@@ -213,91 +621,8 @@ function burst() {
     setTimeout(() => e.remove(), 14000);
   }
 }
-
-async function api(body) {
-  const res = await fetch(API, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(body) });
-  return res.json();
-}
-async function load() {
-  if (S.phase === 'running') return;
-  try {
-    const res = await fetch(API + '?_=' + Date.now());
-    const d = await res.json();
-    S.cloud = {};
-    d.rows.forEach(x => { S.cloud[x.r + '-' + x.t] = x.ms; });
-    const first = !S.loaded;
-    S.loaded = true;
-    if (first) resumePending();
-    if (S.err === '連線失敗,請檢查網路') S.err = '';
-    const a = document.activeElement;
-    if (S.host && a && a.tagName === 'INPUT') { const b = document.getElementById('bw'); if (b) b.innerHTML = board(); }
-    else render();
-  } catch (e) { if (!S.loaded) { S.err = '連線失敗,請檢查網路'; render(); } }
-}
-
-function stopTimer() {
-  S.ms = Math.round(performance.now() - S.t0);
-  S.phase = 'done'; S.err = '';
-  try { localStorage.setItem('hs_pending', JSON.stringify({ r: S.round, t: S.team, ms: S.ms })); } catch (e) {}
-  render();
-  submit();
-}
-function clearPending() { try { localStorage.removeItem('hs_pending'); } catch (e) {} }
-// 自動上傳:失敗會每 3 秒重試,成績已暫存,重新整理也不會讓該組重玩
-async function submit() {
-  if (S.submitting) return;
-  S.submitting = true;
-  const r = S.round, t = S.team, ms = S.ms;
-  for (let i = 0; i < 100; i++) {
-    try {
-      const d = await api({ action: 'submit', r, t, ms });
-      if (d.ok) { S.cloud[r + '-' + t] = ms; S.err = ''; clearPending(); break; }
-      if (d.error === 'dup') { S.err = ''; clearPending(); break; }
-      if (d.error === 'round') { S.err = '回合已經變動,這筆成績未被接受,請通知主持人。'; clearPending(); break; }
-      S.err = '上傳遇到問題(' + d.error + '),正在自動重試…';
-    } catch (e) { S.err = '網路不穩,正在自動重試…'; }
-    render();
-    await new Promise(res => setTimeout(res, 3000));
-  }
-  S.submitting = false;
-  await load();
-  render();
-}
-// 重新整理後,若有尚未上傳的成績,直接接續上傳同一筆(不能重玩)
-function resumePending() {
-  let p = null;
-  try { p = JSON.parse(localStorage.getItem('hs_pending') || 'null'); } catch (e) {}
-  if (!p) return;
-  if (S.cloud[p.r + '-' + p.t] != null) { clearPending(); return; }
-  S.round = p.r; S.team = p.t; S.ms = p.ms; S.phase = 'done';
-  render(); submit();
-}
-async function resetAll() {
-  if (!S.confirmReset) { S.confirmReset = true; document.getElementById('reset').textContent = '再按一次確認清除'; return; }
-  S.confirmReset = false;
-  try {
-    const d = await api({ action: 'reset', key: S.key });
-    if (d.ok) { S.cloud = {}; S.err = ''; } else S.err = d.error === 'key' ? '主持人密碼錯誤' : '清除失敗';
-  } catch (e) { S.err = '清除失敗,請檢查網路'; }
-  render();
-}
-
-function hostPanel() {
-  return '<div class="card"><b>主持人面板</b><p class="msg" style="text-align:left">投影下方 QR code 給大家掃。回合會在四組都完成後自動進入下一回合。</p>' +
-    '<div id="qr"></div><input id="qrurl" value="' + location.href.split('#')[0].replace(/"/g, '') + '" aria-label="網址"></div>' +
-    '<div class="card"><b>清除所有成績</b><input id="key" type="password" placeholder="主持人密碼"></div>' +
-    '<button class="ghost" id="reset" style="border:1px solid var(--line)">清除所有成績(重新開始)</button>';
-}
-function drawQR() {
-  const u = document.getElementById('qrurl'), q = document.getElementById('qr');
-  if (!u || !q) return;
-  q.innerHTML = '';
-  if (window.QRCode && u.value) new QRCode(q, { text: u.value, width: 220, height: 220, correctLevel: QRCode.CorrectLevel.M });
-}
-
 render();
-load();
-setInterval(load, 2500);
+connect();
 </script>
 </body>
 </html>

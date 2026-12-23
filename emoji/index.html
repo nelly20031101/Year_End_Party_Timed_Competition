@@ -19,9 +19,10 @@ main{max-width:480px;margin:0 auto;padding:14px 14px 44px}
 .en{font-family:"Bangers","Noto Sans TC",sans-serif;letter-spacing:2px;font-weight:400}
 
 /* 標題 */
-.hero{position:relative;text-align:center;margin:10px 0 18px;padding:18px 8px 14px;background:var(--red);color:#fff;border:4px solid var(--ink);border-radius:18px;box-shadow:6px 6px 0 var(--ink);transform:rotate(-1.5deg)}
+.hero{position:relative;text-align:center;margin:10px 0 18px;padding:18px 8px 42px;background:var(--red);color:#fff;border:4px solid var(--ink);border-radius:18px;box-shadow:6px 6px 0 var(--ink);transform:rotate(-1.5deg)}
 .hero h1{margin:0;font-size:34px;font-weight:900;text-shadow:3px 3px 0 var(--ink);-webkit-text-stroke:1px var(--ink)}
 .hero p{margin:4px 0 0;font-size:15px;font-weight:900;color:#fff}
+.hero .by{position:absolute;right:12px;bottom:20px;font-size:11px;letter-spacing:.5px;color:#fff;font-weight:500}
 .sticker{position:absolute;font-size:20px;color:var(--red);background:#fff;border:3px solid var(--ink);padding:1px 8px;border-radius:8px;box-shadow:3px 3px 0 var(--ink)}
 .sticker.a{top:-16px;left:8px;transform:rotate(-10deg)}
 .sticker.b{top:-12px;right:10px;transform:rotate(9deg)}
@@ -89,35 +90,47 @@ th{background:var(--ink);color:#fff;font-size:13px;font-weight:900;border-bottom
 @keyframes fall{to{transform:translateY(115vh) rotate(540deg)}}
 @media (prefers-reduced-motion:reduce){.wiggle,.pop,.shake{animation:none}.fx{display:none}}
 #netbar{position:fixed;left:0;right:0;top:0;z-index:60;text-align:center;background:var(--ink);color:#fff;font-weight:900;font-size:13px;padding:5px;padding-top:calc(5px + env(safe-area-inset-top,0px));display:none}
+.home-link{display:inline-flex;align-items:center;gap:6px;margin:0 0 12px;padding:5px 12px;color:var(--ink);background:#fff;border:2px solid var(--ink);border-radius:9px;box-shadow:2px 2px 0 var(--ink);font-size:13px;font-weight:900;text-decoration:none}
+.home-link:active{transform:translate(2px,2px);box-shadow:none}
 </style>
 </head>
 <body>
 <div id="netbar">⚠️ 連線不穩,正在自動重試…</div>
 <div class="fx" id="fx" aria-hidden="true"></div>
 <main>
+  <a class="home-link" href="../" aria-label="返回遊戲大廳">← 回到首頁</a>
   <header class="hero">
     <span class="sticker a en">POW!</span><span class="sticker b en">ZAP!</span>
     <h1>Emoji 猜詞語</h1>
     <p>看 emoji 猜答案,手速要快!</p>
+    <span class="by">By 開拓者許光漢 Ted</span>
     <span class="sticker c en">BAM!</span>
   </header>
   <div id="app"></div>
 </main>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
-<script>
-// ★ 部署 Apps Script 後,把「網頁應用程式網址」貼在這裡 ★
-const API = 'https://script.google.com/macros/s/AKfycbxqjnO7AzjCW6-03wV3u_AIRR9kG3cXgAv0ijv-eeyPzvNtVJ87LY7kwE4dumGEjNzIyA/exec';
+<script type="module">
+import { initializeApp } from 'https://www.gstatic.com/firebasejs/13.5.1/firebase-app.js';
+import { getAuth, signInAnonymously, connectAuthEmulator } from 'https://www.gstatic.com/firebasejs/13.5.1/firebase-auth.js';
+import { getDatabase, ref, onValue, connectDatabaseEmulator } from 'https://www.gstatic.com/firebasejs/13.5.1/firebase-database.js';
+import { getFunctions, httpsCallable, connectFunctionsEmulator } from 'https://www.gstatic.com/firebasejs/13.5.1/firebase-functions.js';
+import { firebaseConfig, region } from './firebase-config.js';
 
 const NQ = 8, POINTS = [5, 3, 2, 1], MEDAL = ['🥇', '🥈', '🥉', '4'];
-let savedTeam = null; try { savedTeam = +localStorage.getItem('em_team') || null; } catch (e) {}
-const S = { team: savedTeam, st: { q: 0, status: 'idle', startedAt: 0 }, emoji: null, rows: [], reveals: [], answered: [],
+let savedTeam = null;
+try {
+  const team = Number(localStorage.getItem('em_team'));
+  if ([1, 2, 3, 4].includes(team)) savedTeam = team;
+} catch (e) {}
+const S = { team: savedTeam, gameId: 'initial', revision: -1, st: { q: 0, status: 'idle', startedAt: 0 }, emoji: null, rows: [], reveals: [], answered: [],
   off: 0, loaded: false, host: location.hash === '#host', key: '', err: '', mine: {}, busy: false, lastKey: '', hostMsg: '', confirmChg: false };
 const app = document.getElementById('app');
 const sec = (ms) => (ms / 1000).toFixed(2);
+const escapeHTML = value => String(value ?? '').replace(/[&<>"']/g, char => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[char]);
 
 // ---------- 計分(與後端一致) ----------
 function scoreQ(q) {
-  const l = S.rows.filter(x => x.q === q).sort((a, b) => a.ms - b.ms), m = {};
+  const l = S.rows.filter(x => x.q === q).sort((a, b) => a.ms - b.ms || a.t - b.t), m = {};
   l.forEach((x, i) => { m[x.t] = { ms: x.ms, rank: i + 1, pts: i < 4 ? POINTS[i] : 0 }; });
   return m;
 }
@@ -140,7 +153,7 @@ function board() {
   if (last) {
     const m = scoreQ(last.q);
     const order = [1, 2, 3, 4].sort((a, b) => (m[a] ? m[a].rank : 99) - (m[b] ? m[b].rank : 99) || a - b);
-    h += '<div class="card"><div class="tag">第 ' + last.q + ' 題 答案揭曉</div><div class="bubble sm">' + last.e + '</div><div class="msg" style="font-size:26px;margin-top:-14px">= ' + last.a + '</div>';
+    h += '<div class="card"><div class="tag">第 ' + last.q + ' 題 答案揭曉</div><div class="bubble sm">' + escapeHTML(last.e) + '</div><div class="msg" style="font-size:26px;margin-top:-14px">= ' + escapeHTML(last.a) + '</div>';
     h += '<table><tr><th>名次</th><th>組別</th><th>答題用時</th><th>得分</th></tr>';
     order.forEach(t => {
       const x = m[t];
@@ -175,7 +188,7 @@ function elapsedMs() { return Math.max(0, Date.now() + S.off - S.st.startedAt); 
 function started() { return Date.now() + S.off >= S.st.startedAt; }
 function iAnswered() { return S.mine[S.st.q] != null || S.answered.indexOf(S.team) >= 0; }
 function viewKey() {
-  return [S.team, S.host, S.st.q, S.st.status, started(), iAnswered(), S.reveals.length, S.rows.length, S.err, S.hostMsg, S.loaded, S.host ? S.answered.join(',') : ''].join('|');
+  return [S.gameId, S.team, S.host, S.st.q, S.st.status, started(), iAnswered(), S.reveals.length, S.rows.length, S.err, S.hostMsg, S.loaded, S.host ? S.answered.join(',') : ''].join('|');
 }
 
 function render() {
@@ -194,7 +207,7 @@ function render() {
     if (!S.shownStarted) {
       h += '<div class="center" style="margin:22px 0"><div class="bw"><div class="burst gold" style="padding:40px 46px;font-size:26px">準備!<br><span class="en" id="cd" style="font-size:78px;line-height:1">3</span></div></div></div><p class="msg">看到題目就快快作答!</p>';
     } else {
-    h += '<div class="bubble">' + S.emoji + '</div>';
+    h += '<div class="bubble">' + escapeHTML(S.emoji) + '</div>';
     if (iAnswered()) {
       const ms = S.mine[q];
       h += '<div class="center"><div class="bw pop"><div class="burst" style="padding:30px 34px">答對了!<br>' + (typeof ms === 'number' ? '<span style="font-size:26px">' + sec(ms) + ' 秒</span>' : '') + '</div></div></div><p class="msg">等其他組作答…</p>';
@@ -218,19 +231,35 @@ function render() {
     requestAnimationFrame(() => requestAnimationFrame(() => { if (S.paintQ === qq && S.shownAt == null) S.shownAt = performance.now(); }));
   }
 
-  app.querySelectorAll('[data-team]').forEach(b => b.onclick = () => { S.team = +b.dataset.team; try { localStorage.setItem('em_team', S.team); } catch (e) {} S.lastKey = ''; render(); });
+  app.querySelectorAll('[data-team]').forEach(b => b.onclick = () => {
+    S.team = +b.dataset.team; S.mine = {};
+    try { localStorage.setItem('em_team', S.team); } catch (e) {}
+    S.lastKey = ''; render();
+  });
   const on = (id, f) => { const e = document.getElementById(id); if (e) e.onclick = f; };
   on('send', sendGuess);
   const g = document.getElementById('guess');
-  if (g) { g.onkeydown = (e) => { if (e.key === 'Enter') sendGuess(); }; try { g.focus(); } catch (e) {} }
+  if (g) {
+    let composing = false;
+    g.oncompositionstart = () => { composing = true; };
+    g.oncompositionend = () => { composing = false; };
+    g.onkeydown = e => {
+      // Enter may confirm a candidate in Chinese/Japanese input methods.
+      if (e.key !== 'Enter' || composing || e.isComposing || e.keyCode === 229 || e.repeat) return;
+      e.preventDefault();
+      sendGuess();
+    };
+    try { g.focus(); } catch (e) {}
+  }
   on('chg', () => {
     const e = document.getElementById('chg');
     if (!S.confirmChg) { S.confirmChg = true; e.textContent = '再按一次確認更換組別'; return; }
-    S.confirmChg = false; S.team = null; try { localStorage.removeItem('em_team'); } catch (x) {} S.lastKey = ''; render();
+    S.confirmChg = false; S.team = null; S.mine = {}; try { localStorage.removeItem('em_team'); } catch (x) {} S.lastKey = ''; render();
   });
   on('start', () => hostAct('start'));
   on('close', () => hostAct('close'));
   on('reset', resetAll);
+  on('sync', () => hostAct('sync'));
   const k = document.getElementById('key'); if (k) { k.value = S.key; k.oninput = () => { S.key = k.value; }; }
   const u = document.getElementById('qrurl'); if (u) { u.oninput = drawQR; drawQR(); }
   tick();
@@ -241,7 +270,7 @@ function hostPanel(open, fin) {
   let h = '<div class="card"><div class="tag">主持人面板</div>';
   h += '<p class="msg" style="margin-top:2px">' + (st.q === 0 ? '尚未開始' : '第 ' + st.q + ' 題 ' + (open ? '進行中' : '已結束')) + '</p>';
   if (open && !S.shownStarted) h += '<div class="center" style="margin:14px 0"><div class="bw"><div class="burst gold" style="padding:36px 42px;font-size:24px">準備!<br><span class="en" id="cd" style="font-size:70px;line-height:1">3</span></div></div></div>';
-  else if (st.q >= 1 && S.emoji) h += '<div class="bubble">' + S.emoji + '</div>';
+  else if (st.q >= 1 && S.emoji) h += '<div class="bubble">' + escapeHTML(S.emoji) + '</div>';
   if (open) {
     h += '<div class="chips">';
     for (let t = 1; t <= 4; t++) h += '<span class="chip' + (S.answered.indexOf(t) >= 0 ? ' ok' : '') + '">第 ' + t + ' 組 ' + (S.answered.indexOf(t) >= 0 ? '✅' : '…') + '</span>';
@@ -254,6 +283,7 @@ function hostPanel(open, fin) {
   else h += '<p class="msg">全部題目結束 🎉</p>';
   h += '</div>';
   h += '<div class="card"><div class="tag">QR code</div><p class="msg small" style="margin-top:2px">投影給大家掃(網址不含 #host)</p><div id="qr"></div><input type="text" id="qrurl" value="' + location.href.split('#')[0].replace(/"/g, '') + '" aria-label="網址"></div>';
+  h += '<button class="ghost" id="sync">重新同步 Google Sheets 成績</button>';
   h += '<button class="ghost" id="reset">清除所有成績(重新開始)</button>';
   return h;
 }
@@ -266,50 +296,53 @@ async function apiRetry(body, tries) {
   }
   throw last;
 }
+let callAction;
 async function api(body) {
-  const res = await fetch(API, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(body) });
-  return res.json();
+  if (!callAction) throw new Error('Firebase 尚未連線');
+  return (await callAction(body)).data;
 }
 async function sendGuess() {
   const inp = document.getElementById('guess'), msg = document.getElementById('gmsg'), btn = document.getElementById('send');
-  if (!inp || S.busy) return;
+  if (!inp || S.busy || !S.loaded || !callAction) return;
   const text = inp.value.trim();
   if (!text) { msg.textContent = '先輸入答案喔!'; return; }
   const clientMs = (S.shownAt != null) ? Math.round(performance.now() - S.shownAt) : undefined;
   S.busy = true; btn.disabled = true; btn.textContent = '判斷中…'; msg.textContent = '';
+  const q = S.st.q, gameId = S.gameId, team = S.team;
   try {
-    const d = await apiRetry({ action: 'answer', q: S.st.q, t: S.team, text, client: clientMs }, 4);
-    if (d.ok && d.correct) { S.mine[S.st.q] = d.ms; S.lastKey = ''; render(); poll(true); }
+    const d = await apiRetry({ action: 'answer', q, gameId, t: team, text, client: clientMs }, 2);
+    if (S.gameId !== gameId || S.st.q !== q || S.team !== team) return;
+    if (d.ok && d.correct) { S.mine[q] = d.ms; S.lastKey = ''; render(); }
     else if (d.ok) { msg.textContent = '❌ 不對喔,再想想!'; inp.classList.remove('shake'); void inp.offsetWidth; inp.classList.add('shake'); inp.select(); }
     else if (d.error === 'dup') { S.mine[S.st.q] = true; S.lastKey = ''; render(); }
-    else if (d.error === 'closed') { msg.textContent = '這題已經結束了'; poll(true); }
+    else if (d.error === 'closed') { msg.textContent = '這題已經結束了'; }
     else if (d.error === 'early') { msg.textContent = '還沒開始喔!'; }
     else msg.textContent = '送出失敗,請再試一次';
   } catch (e) { msg.textContent = '網路不穩,請再按一次送出(答案不會重複計算)'; }
-  S.busy = false;
-  const b2 = document.getElementById('send'); if (b2) { b2.disabled = false; b2.textContent = '送出答案 ➤'; }
+  finally {
+    S.busy = false;
+    const b2 = document.getElementById('send'); if (b2) { b2.disabled = false; b2.textContent = '送出答案 ➤'; }
+  }
 }
 async function hostAct(action) {
   S.hostMsg = '';
-  const btn = document.getElementById(action === 'start' ? 'start' : 'close');
+  const btn = document.getElementById(action);
   if (btn) { btn.disabled = true; btn.textContent = '處理中…'; }
   try {
-    const t0 = Date.now();
-    const d = await api({ action, key: S.key });
-    const t1 = Date.now();
-    if (!d.ok) S.hostMsg = d.error === 'key' ? '主持人密碼錯誤' : d.error === 'open' ? '上一題還在進行中' : d.error === 'end' ? '題目已經出完了' : '操作失敗(' + d.error + ')';
-    else if (d.state) { S.off = d.now - (t0 + t1) / 2; S.st = d.state; S.emoji = d.emoji; S.answered = []; }
+    const d = await api({ action, key: S.key, gameId: S.gameId, q: S.st.q, status: S.st.status });
+    if (!d.ok) S.hostMsg = d.error === 'key' ? '主持人密碼錯誤' : d.error === 'open' ? '上一題還在進行中' : d.error === 'end' ? '題目已經出完了' : d.error === 'questions' ? '題庫設定不完整，請確認八題題目及答案' : '操作失敗(' + d.error + ')';
+    else if (action === 'sync') S.hostMsg = '已排入成績同步';
   } catch (e) { S.hostMsg = '網路不穩,請再試一次'; }
-  S.lastKey = ''; render(); poll(true);
+  S.lastKey = ''; render();
 }
 async function resetAll() {
   if (!S.confirmReset) { S.confirmReset = true; document.getElementById('reset').textContent = '再按一次確認清除'; return; }
   S.confirmReset = false; S.hostMsg = '';
   try {
-    const d = await api({ action: 'reset', key: S.key });
+    const d = await api({ action: 'reset', key: S.key, gameId: S.gameId, q: S.st.q, status: S.st.status });
     if (d.ok) { S.mine = {}; S.confetti = false; } else S.hostMsg = d.error === 'key' ? '主持人密碼錯誤' : '清除失敗';
   } catch (e) { S.hostMsg = '網路不穩,請再試一次'; }
-  S.lastKey = ''; await poll(true);
+  S.lastKey = ''; render();
 }
 
 function drawQR() {
@@ -332,7 +365,7 @@ function confetti() {
   }
 }
 
-// ---------- 倒數與輪詢 ----------
+// ---------- 倒數與即時同步 ----------
 function tick() {
   if (S.st.status !== 'open') return;
   if (started() !== S.shownStarted) { S.lastKey = ''; render(); return; }
@@ -344,49 +377,51 @@ function tick() {
 }
 setInterval(tick, 100);
 
-let polling = false;
-async function poll(force) {
-  if (polling && !force) return;
-  if (document.hidden && !force) return;
-  polling = true;
-  try {
-    const t0 = Date.now();
-    const res = await fetch(API + '?_=' + t0 + (S.host ? '&host=1' : ''));
-    const d = await res.json();
-    const t1 = Date.now();
-    const rtt = t1 - t0;
-    if (!S.offSet || rtt <= (S.bestRtt || 1e9) + 30) { S.off = d.now - (t0 + t1) / 2; S.bestRtt = Math.min(S.bestRtt || 1e9, rtt); S.offSet = true; }
-    S.bestRtt = (S.bestRtt || rtt) + 3;
-    S.st = d.state; S.emoji = d.emoji; S.rows = d.rows; S.reveals = d.reveals; S.answered = d.answered;
-    if (S.err) S.err = '';
-    S.loaded = true; S.fail = 0;
-    document.getElementById('netbar').style.display = 'none';
-    // 新的一題:清掉上一題的「已作答」記錄
-    Object.keys(S.mine).forEach(k => { if (+k !== S.st.q) delete S.mine[k]; });
-    const key = viewKey();
-    if (key !== S.lastKey) {
-      const a = document.activeElement;
-      if (!(a && a.id === 'guess' && a.value && S.st.status === 'open' && !iAnswered())) { S.lastKey = key; render(); }
-    }
-  } catch (e) {
-    S.fail = (S.fail || 0) + 1;
-    if (S.fail >= 2) document.getElementById('netbar').style.display = 'block';
-    if (!S.loaded) { S.err = '連線失敗,請檢查網路'; render(); }
+function values(v) { return Object.values(v || {}).filter(Boolean); }
+function applySnapshot(snapshot) {
+  const data = snapshot.val() || { gameId: 'initial', revision: 0, state: { q: 0, status: 'idle', startedAt: 0, nq: NQ } };
+  if (data.revision < S.revision) return;
+  const changedGame = S.gameId !== data.gameId;
+  const changedQuestion = changedGame || S.st.q !== data.state.q;
+  if (changedQuestion) { S.mine = {}; S.paintQ = null; S.shownAt = null; }
+  if (changedGame) S.confetti = false;
+  S.gameId = data.gameId; S.revision = data.revision;
+  S.st = data.state; S.emoji = data.emoji || null;
+  S.rows = values(data.rows); S.reveals = values(data.reveals).sort((a, b) => a.q - b.q); S.answered = values(data.answered);
+  S.loaded = true; S.err = '';
+  const key = viewKey();
+  if (key !== S.lastKey) {
+    const input = document.getElementById('guess');
+    const draft = !changedQuestion && input && S.st.status === 'open' && !iAnswered() ? input.value : '';
+    S.lastKey = key; render();
+    const nextInput = document.getElementById('guess');
+    if (nextInput && draft) nextInput.value = draft;
+    const nextButton = document.getElementById('send');
+    if (nextButton && S.busy) { nextButton.disabled = true; nextButton.textContent = '判斷中…'; }
   }
-  polling = false;
 }
-(function loop() {
-  poll().finally(() => {
-    // 依畫面需要調整輪詢間隔:等主持人出題最需要即時;已經答完的手機最不急
-    let base;
-    if (S.host) base = S.st.status === 'open' ? 2000 : 3000;
-    else if (S.st.status === 'open') base = iAnswered() ? 4000 : 3000;
-    else base = 2500;
-    const back = Math.min(6000, (S.fail || 0) * 1500);             // 連線失敗時越等越久,不要一直敲
-    setTimeout(loop, base + back);
-  });
-})();
+
+async function connect() {
+  const useEmulator = location.hostname === 'localhost' && new URLSearchParams(location.search).has('emulator');
+  const config = useEmulator ? { apiKey: 'demo-key', appId: 'demo-app', projectId: 'demo-emoji', databaseURL: 'https://demo-emoji-default-rtdb.firebaseio.com' } : firebaseConfig;
+  if (!config) { S.err = 'Firebase 尚未設定，請先完成專案設定。'; render(); return; }
+  try {
+    const firebase = initializeApp(config);
+    const auth = getAuth(firebase), db = getDatabase(firebase), functions = getFunctions(firebase, region);
+    if (useEmulator) {
+      connectAuthEmulator(auth, 'http://localhost:9099');
+      connectDatabaseEmulator(db, 'localhost', 9000);
+      connectFunctionsEmulator(functions, 'localhost', 5001);
+    }
+    await signInAnonymously(auth);
+    callAction = httpsCallable(functions, 'gameAction', { timeout: 18000 });
+    onValue(ref(db, '.info/serverTimeOffset'), snap => { S.off = snap.val() || 0; });
+    onValue(ref(db, '.info/connected'), snap => { document.getElementById('netbar').style.display = snap.val() ? 'none' : 'block'; });
+    onValue(ref(db, 'game/public'), applySnapshot, () => { S.err = '無法讀取遊戲狀態，請檢查 Firebase 權限'; render(); });
+  } catch (e) { S.err = 'Firebase 連線失敗，請檢查網路及專案設定。'; render(); }
+}
 render();
+connect();
 </script>
 </body>
 </html>
