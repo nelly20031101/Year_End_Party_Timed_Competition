@@ -167,9 +167,12 @@ function totals() {
 }
 
 // ---------- 畫面元件 ----------
-function dialHTML(n) {
-  return '<div class="dial"><div class="ticks"></div><div class="ticks big5"></div><div class="target">' + n + '<small>秒</small></div></div>';
+function dialHTML(n, pop) {
+  return '<div class="dial"' + (pop ? ' style="animation:pop .7s cubic-bezier(.3,1.6,.5,1)"' : '') + '><div class="ticks"></div><div class="ticks big5"></div><div class="target">' + n + (n === '？' ? '' : '<small>秒</small>') + '</div></div>';
 }
+// 選好組別之前,參賽畫面不顯示目前回合的秒數,只顯示「？」製造驚喜(主持人畫面不隱藏)
+function hideTarget() { return !S.host && (S.phase === 'watch' || S.phase === 'pick') && S.cur <= NR; }
+function tgShow(r) { return (r === S.cur && hideTarget()) ? '？' : tgOf(r); }
 function roundBar() {
   if (S.cur > NR) return '<div class="center"><span class="chip ok">比賽結束 🎉</span></div>';
   let h = '<div class="center"><span class="chip ok">第 ' + S.cur + ' / ' + NR + ' 回合</span></div><div class="chips">';
@@ -207,14 +210,14 @@ function livePanel() {
   let h = showSummary() ? summaryCard(S.cur - 1) : '';
   if (S.cur > NR) return h;
   if (tg == null) return h + '<div class="card center"><b>⏳ 等待主持人設定第 ' + S.cur + ' 回合的秒數…</b></div>';
-  return h + '<div class="center sub">第 ' + S.cur + ' 回合目標</div>' + dialHTML(tg) + '<p class="msg">誰要挑戰?</p>';
+  return h + '<div class="center sub">第 ' + S.cur + ' 回合目標</div>' + dialHTML(hideTarget() ? '？' : tg) + '<p class="msg">' + (hideTarget() ? '選好組別,就揭曉題目!' : '誰要挑戰?') + '</p>';
 }
 
 function board() {
   const r = Math.min(S.cur, NR), tg = tgOf(r), sc = scoreRound(r);
   let h = '';
   if (!showSummary()) { // 剛好顯示「本回合結果」時,不重複顯示逐組表格
-    h += '<div class="card"><b>⏱️ 第 ' + r + ' 回合挑戰結果' + (tg != null ? '(目標 ' + tg + ' 秒)' : '') + '</b><table><tr><th>組別</th><th>秒數</th><th>誤差</th><th>名次</th><th>得分</th></tr>';
+    h += '<div class="card"><b>⏱️ 第 ' + r + ' 回合挑戰結果' + (tg != null ? '(目標 ' + tgShow(r) + ' 秒)' : '') + '</b><table><tr><th>組別</th><th>秒數</th><th>誤差</th><th>名次</th><th>得分</th></tr>';
     const order = [1, 2, 3, 4].sort((a, b) => (sc.map[a] ? sc.map[a].rank : 99) - (sc.map[b] ? sc.map[b].rank : 99) || a - b);
     order.forEach(t => {
       const x = sc.map[t];
@@ -226,7 +229,7 @@ function board() {
 
   const T = totals();
   h += '<div class="card"><b>🏆 總積分與每回合秒數</b> <span style="color:var(--mut)">(' + T.done + '/' + NR + ' 回合)</span><div class="scroll"><table class="tot"><tr><th>組別</th>';
-  for (let i = 1; i <= NR; i++) h += '<th>R' + i + (tgOf(i) != null ? '<br><small>' + tgOf(i) + ' 秒</small>' : '') + '</th>';
+  for (let i = 1; i <= NR; i++) h += '<th>R' + i + (tgOf(i) != null ? '<br><small>' + tgShow(i) + ' 秒</small>' : '') + '</th>';
   h += '<th>總分</th><th>累計誤差</th></tr>';
   T.order.forEach(t => {
     h += '<tr><td><b>第 ' + t + ' 組</b></td>';
@@ -291,11 +294,11 @@ function render() {
     }
     showBoard = true;
   } else if (S.phase === 'pick') {
-    h += '<p class="sub">第 ' + S.cur + ' 回合 ・ 每次挑戰都要選擇組別</p><div class="card"><b>你是哪一組?</b><div class="grid" style="margin-top:8px">';
+    h += '<p class="sub">第 ' + S.cur + ' 回合 ・ 題目是「？」秒,選好組別就揭曉!</p><div class="card"><b>你是哪一組?</b><div class="grid" style="margin-top:8px">';
     for (let t = 1; t <= 4; t++) { const d = !!played(S.cur, t); h += '<button class="team" data-team="' + t + '"' + (d ? ' disabled' : '') + '>第 ' + t + ' 組' + (d ? '<br><small>本回合已挑戰</small>' : '') + '</button>'; }
     h += '</div></div><button class="ghost" id="cancelpick">返回</button>';
   } else if (S.phase === 'ready') {
-    h += '<div class="center" style="margin-top:6px"><span class="badge">第 ' + S.team + ' 組</span></div><p class="sub" style="margin-top:8px">第 ' + S.cur + ' 回合目標</p>' + dialHTML(tgOf(S.cur));
+    h += '<div class="center" style="margin-top:6px"><span class="badge">第 ' + S.team + ' 組</span></div><p class="sub" style="margin-top:8px">第 ' + S.cur + ' 回合目標</p>' + dialHTML(tgOf(S.cur), true);
     h += '<button class="big" id="go"' + (!S.connected ? ' disabled' : '') + '>⏱️ 開始計時</button>';
     h += keyHint('按 <kbd>空白鍵</kbd> 開始 ・ <kbd>Esc</kbd> 重新選擇組別 ・ <kbd>T</kbd> 計時中顯示秒數:' + (S.showMine ? '開' : '關'));
     h += '<button class="ghost" id="back">選錯了?重新選擇組別</button>';
