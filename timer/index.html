@@ -285,9 +285,9 @@ function render() {
     h += roundBar() + '<div id="lv">' + livePanel() + '</div>';
     if (!fin) {
       const tg = tgOf(S.cur), playing = S.play.status === 'playing';
-      h += '<button class="big" id="join"' + ((tg == null || playing || !S.loaded || !S.connected) ? ' disabled' : '') + '>我要挑戰 ➜</button>';
+      h += '<button class="big" id="join"' + ((tg == null || playing || !S.loaded || !S.connected) ? ' disabled' : '') + '>選擇組別 ➜</button>';
       if (tg != null && playing) h += '<p class="msg small">目前有人正在挑戰,請稍候</p>';
-      h += keyHint('按 <kbd>1</kbd>~<kbd>4</kbd> 選組別 ・ <kbd>空白鍵</kbd> 開始 / 結束計時');
+      h += keyHint('先用滑鼠按「選擇組別」,選好後按 <kbd>空白鍵</kbd> 開始 / 結束計時');
     }
     showBoard = true;
   } else if (S.phase === 'pick') {
@@ -297,8 +297,8 @@ function render() {
   } else if (S.phase === 'ready') {
     h += '<div class="center" style="margin-top:6px"><span class="badge">第 ' + S.team + ' 組</span></div><p class="sub" style="margin-top:8px">第 ' + S.cur + ' 回合目標</p>' + dialHTML(tgOf(S.cur));
     h += '<button class="big" id="go"' + (!S.connected ? ' disabled' : '') + '>⏱️ 開始計時</button>';
-    h += keyHint('按 <kbd>空白鍵</kbd> 開始 ・ <kbd>1</kbd>~<kbd>4</kbd> 換組別 ・ <kbd>T</kbd> 計時中顯示秒數:' + (S.showMine ? '開' : '關'));
-    h += '<button class="ghost" id="back">換組別 / 返回</button>';
+    h += keyHint('按 <kbd>空白鍵</kbd> 開始 ・ <kbd>Esc</kbd> 重新選擇組別 ・ <kbd>T</kbd> 計時中顯示秒數:' + (S.showMine ? '開' : '關'));
+    h += '<button class="ghost" id="back">選錯了?重新選擇組別</button>';
   } else if (S.phase === 'running') {
     h += '<div class="center"><span class="badge" style="font-size:20px;padding:3px 16px">第 ' + S.team + ' 組</span></div>';
     if (S.showMine) h += '<div class="live big"><div class="who">🔴 計時中 ・ 目標 ' + S.target + ' 秒</div><div class="digits"><span id="mylive">0.00</span><small>秒</small></div></div>';
@@ -319,18 +319,18 @@ function render() {
     else {
       const last = !S.rejected && scoreRound(S.round).complete;
       h += (S.rejected ? '' : '<p class="msg">✅ 成績已記錄' + (last ? '<br><b>🏁 四組都挑戰完了!即將顯示本回合結果…</b>' : '') + '</p>');
-      h += '<button class="big" id="next">' + (last ? '立刻查看本回合結果 ➜' : '換下一位 ➜') + '</button>' + keyHint('按 <kbd>空白鍵</kbd> 繼續' + (last ? '' : ' ・ 或直接按 <kbd>1</kbd>~<kbd>4</kbd> 選下一組'));
+      h += '<button class="big" id="next">' + (last ? '立刻查看本回合結果 ➜' : '換下一位 ➜') + '</button>' + keyHint('按 <kbd>空白鍵</kbd> 繼續');
     }
   }
   if (S.err) h += '<p class="warn">' + S.err + '</p>';
   h += '<div id="bw">' + (showBoard ? board() : '') + '</div>';
   app.innerHTML = h;
 
-  app.querySelectorAll('[data-team]').forEach(b => b.onclick = () => pickTeamKey(+b.dataset.team));
+  app.querySelectorAll('[data-team]').forEach(b => b.onclick = () => pickTeam(+b.dataset.team));
   const on = (id, f) => { const e = $(id); if (e) e.onclick = f; };
   on('join', () => { S.phase = 'pick'; S.err = ''; S.lastKey = ''; render(); });
   on('cancelpick', () => { S.phase = 'watch'; S.lastKey = ''; render(); });
-  on('back', () => { S.phase = 'watch'; S.team = null; S.err = ''; S.lastKey = ''; render(); });
+  on('back', () => { S.phase = 'pick'; S.team = null; S.err = ''; S.lastKey = ''; render(); });
   on('go', startRun);
   on('stop', stopRun);
   on('next', () => nextPlayer());
@@ -352,21 +352,19 @@ async function api(body) {
   if (!callAction) throw new Error('Firebase 尚未連線');
   return (await callAction(body)).data;
 }
-function pickTeamKey(n) {
+function pickTeam(n) { // 只能由滑鼠點選組別按鈕觸發(已移除數字鍵快捷鍵,避免誤按)
   if (S.host || !S.loaded || !S.connected) return;
-  if (S.phase === 'done' && S.saved) { nextPlayer(n); return; }
-  if (S.phase !== 'watch' && S.phase !== 'pick' && S.phase !== 'ready') return;
+  if (S.phase !== 'pick') return;
   if (S.cur > NR) return;
   if (tgOf(S.cur) == null) { S.err = '主持人還沒有設定本回合的秒數。'; S.lastKey = ''; render(); return; }
   if (S.play.status === 'playing') { S.err = '目前有人正在挑戰，請稍候。'; S.lastKey = ''; render(); return; }
   if (played(S.cur, n)) { S.err = '第 ' + n + ' 組在本回合已經挑戰過了。'; S.lastKey = ''; render(); return; }
   S.team = n; S.phase = 'ready'; S.err = ''; S.lastKey = ''; render();
 }
-function nextPlayer(n) {
+function nextPlayer() {
   clearTimeout(S.autoT); S.autoT = null;
   S.phase = 'watch'; S.team = null; S.saved = false; S.rejected = false; S.err = ''; S.lastKey = '';
   render();
-  if (n) pickTeamKey(n);
 }
 async function beginRetry(body) {
   for (let i = 0; i < 3; i++) {
@@ -582,14 +580,13 @@ document.addEventListener('keydown', (e) => {
     return;
   }
   if (k === 'Enter' && !e.repeat && S.phase === 'done' && S.saved) { e.preventDefault(); nextPlayer(); return; }
-  if (k === 'Escape' && S.phase === 'ready') { nextPlayer(); return; }
+  if (k === 'Escape' && S.phase === 'ready') { S.phase = 'pick'; S.team = null; S.err = ''; S.lastKey = ''; render(); return; }
   if (k === 't' || k === 'T') {
     S.showMine = !S.showMine;
     try { localStorage.setItem('sw_showmine', S.showMine ? '1' : '0'); } catch (x) {}
     if (S.phase === 'ready' || S.phase === 'running') { S.lastKey = ''; render(); }
     return;
   }
-  if (/^[1-4]$/.test(k)) pickTeamKey(+k);
 });
 document.addEventListener('keyup', (e) => { if (!S.host && (e.key === ' ' || e.key === 'Spacebar')) e.preventDefault(); });
 
